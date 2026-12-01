@@ -72,12 +72,20 @@ const SettlementSchedulePage = () => {
     try {
       const settingsRef = doc(db, 'spaces', selectedSpace.id, 'settings', 'settlement');
 
+      // 서버(api/settlement-auto-close)가 기록하는 실행 이력은 화면에서 덮어쓰지 않는다
+      const {
+        lastAutoCloseScheduledFor: _lastScheduledFor,
+        lastAutoClosedAt: _lastClosedAt,
+        lastAutoClosedWeekIds: _lastWeekIds,
+        ...editable
+      } = newSettings;
+
       // Firestore에 저장
       await setDoc(settingsRef, {
-        ...newSettings,
+        ...editable,
         updatedAt: new Date(),
         updatedBy: user.id,
-      });
+      }, { merge: true });
 
       console.log('✅ 정산 자동화 설정 저장 완료:', newSettings);
 

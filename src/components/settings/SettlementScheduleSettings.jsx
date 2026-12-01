@@ -348,10 +348,11 @@ const SettlementScheduleSettings = ({ spaceId, settings, onSave }) => {
           <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
             <h4 className="text-sm font-semibold text-yellow-900 mb-2">⚠️ 주의사항</h4>
             <ul className="text-xs text-yellow-700 space-y-1">
-              <li>• 자동 마감은 매시간 정각에 체크됩니다 (±5분 오차 가능)</li>
-              <li>• 이미 마감된 정산은 다시 마감되지 않습니다</li>
-              <li>• 테스트 시 10분 후 시간으로 설정하여 확인할 수 있습니다</li>
-              <li>• 서버 시간 기준으로 실행되므로 시간대를 확인하세요</li>
+              <li>• 한국시간 기준이며, 약 1시간 간격으로 확인하므로 설정 시각 이후 1~2시간 안에 마감됩니다</li>
+              <li>• 매주: 마감 시각 전날이 속한 주차까지 / 매달·매년: 마감일이 속한 주의 지난주까지, 진행중인 주차가 모두 마감됩니다</li>
+              <li>• 마감 후에도 영수증 제출은 막히지 않습니다. 마감된 날짜로 소급 제출하면 다음 진행중 주차에 포함됩니다</li>
+              <li>• 설정을 저장한 뒤 돌아오는 마감 시각부터 적용됩니다</li>
+              <li>• 해당 월에 없는 날짜(예: 31일)는 그 달의 마지막 날에 마감됩니다</li>
             </ul>
           </div>
         </>

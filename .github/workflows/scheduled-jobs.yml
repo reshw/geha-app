@@ -6,8 +6,9 @@ name: Scheduled jobs
 
 on:
   schedule:
-    - cron: '0 * * * *'   # 매시간: 정산 자동 마감 (함수가 자체 설정의 요일/시각을 보고 실행 여부를 결정)
-    - cron: '0 1 * * *'   # 매일 UTC 01:00 (KST 10:00): 운영비 승인 독려 메일
+    # 정각(:00)은 GitHub 부하가 몰려 실행이 자주 누락되므로 일부러 어긋난 분을 쓴다.
+    - cron: '17 * * * *'  # 매시간: 정산 자동 마감 (함수가 놓친 마감 시각까지 따라잡으므로 지연·누락돼도 괜찮음)
+    - cron: '7 1 * * *'   # 매일 UTC 01:07 (KST 10:07): 운영비 승인 독려 메일
   workflow_dispatch:
     inputs:
       job:
@@ -41,8 +42,8 @@ jobs:
           fi
 
           case "${SCHEDULE:-}" in
-            "0 * * * *") job=settlement-auto-close ;;
-            "0 1 * * *") job=send-pending-expense-reminder ;;
+            "17 * * * *") job=settlement-auto-close ;;
+            "7 1 * * *")  job=send-pending-expense-reminder ;;
             *)           job="${JOB_INPUT:-settlement-auto-close}" ;;
           esac
 
