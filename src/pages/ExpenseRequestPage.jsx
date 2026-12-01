@@ -8,6 +8,13 @@ import spaceSettingsService from '../services/spaceSettingsService';
 import { canAccessFinance } from '../utils/permissions';
 import { uploadImage, validateImage, createPreviewUrl, revokePreviewUrl } from '../utils/imageUpload';
 
+// 금액 입력: 상태에는 숫자만 저장하고, 화면에는 천 단위 쉼표를 붙여 보여준다 (1000000 → 1,000,000)
+const onlyDigits = (value) => String(value ?? '').replace(/[^0-9]/g, '');
+const withCommas = (value) => {
+  const digits = onlyDigits(value);
+  return digits ? Number(digits).toLocaleString('ko-KR') : '';
+};
+
 const ExpenseRequestPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -379,9 +386,10 @@ const ExpenseRequestPage = () => {
                 금액 *
               </label>
               <input
-                type="number"
-                value={incomeAmount}
-                onChange={(e) => setIncomeAmount(e.target.value)}
+                type="text"
+                inputMode="numeric"
+                value={withCommas(incomeAmount)}
+                onChange={(e) => setIncomeAmount(onlyDigits(e.target.value))}
                 placeholder="0"
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
@@ -437,9 +445,10 @@ const ExpenseRequestPage = () => {
                     단가 *
                   </label>
                   <input
-                    type="number"
-                    value={item.itemPrice}
-                    onChange={(e) => updateItem(index, 'itemPrice', e.target.value)}
+                    type="text"
+                    inputMode="numeric"
+                    value={withCommas(item.itemPrice)}
+                    onChange={(e) => updateItem(index, 'itemPrice', onlyDigits(e.target.value))}
                     placeholder="0"
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
