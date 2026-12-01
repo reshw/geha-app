@@ -23,3 +23,6 @@ crewai/**/__pycache__/
 .vercel
 .env*
 !.env.example
+
+# Claude Code 개인 설정 (PC별)
+.claude/settings.local.json
