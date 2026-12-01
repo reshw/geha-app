@@ -391,6 +391,12 @@ const spaceSettingsService = {
         accountNumber: data.accountNumber || '',
         accountHolder: data.accountHolder || '',
         guestPricePerNight: data.guestPricePerNight || 30000,
+        // 출입 안내 (게스트 예약 확정 알림톡에 들어감)
+        // phone_last4: 게스트 휴대폰 뒷자리 4자리 + entryGuideSuffix 를 현관 비번으로 안내
+        // custom: entryGuideText 문구를 그대로 안내 (기본값 — 설정 안 한 방에 엉뚱한 비번이 나가지 않도록)
+        entryGuideMode: data.entryGuideMode || 'custom',
+        entryGuideSuffix: data.entryGuideSuffix || '',
+        entryGuideText: data.entryGuideText || '',
       };
     } catch (error) {
       console.error('❌ 게스트 정책 조회 실패:', error);
@@ -412,6 +418,9 @@ const spaceSettingsService = {
         accountNumber: policyData.accountNumber,
         accountHolder: policyData.accountHolder,
         guestPricePerNight: policyData.guestPricePerNight,
+        entryGuideMode: policyData.entryGuideMode || 'custom',
+        entryGuideSuffix: policyData.entryGuideSuffix || '',
+        entryGuideText: policyData.entryGuideText || '',
         guestPolicyUpdatedAt: new Date(),
         guestPolicyUpdatedBy: {
           id: userId,

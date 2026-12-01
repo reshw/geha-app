@@ -8,7 +8,8 @@ import { withNetlifyEvent } from '../lib/withNetlifyEvent.js';
  * - NHN_API_URL
  * - NHN_PLUS_FRIEND_ID
  * - NHN_SENDER_KEY
- * - NHN_TEMPLATE_GUEST_CONFIRM
+ * - NHN_TEMPLATE_GUEST_CONFIRM      (기존 게스트 예약 템플릿 JH8636: 현관 번호가 "#{도어번호}11*" 로 고정)
+ * - NHN_TEMPLATE_GUEST_CONFIRM_V2   (선택. 출입 안내를 #{출입안내} 변수로 받는 새 템플릿. 설정되면 이걸 우선 사용)
  * - NHN_TEMPLATE_SETTLEMENT_COMPLETE
  */
 
@@ -92,11 +93,34 @@ const handler = async (event) => {
     let recipientNo;
 
     switch (type) {
-      case 'guest_confirmation':
-        templateCode = NHN_TEMPLATE_GUEST_CONFIRM;
-        templateParams = createGuestConfirmationParams(reservationData);
+      case 'guest_confirmation': {
+        const v2Template = process.env.NHN_TEMPLATE_GUEST_CONFIRM_V2;
         recipientNo = reservationData.phone;
+
+        if (v2Template) {
+          // 새 템플릿: 방별 출입 안내 문구를 변수로 전달
+          templateCode = v2Template;
+          templateParams = createGuestConfirmationParamsV2(reservationData);
+        } else if (reservationData.legacyTemplateOk !== false) {
+          // 기존 템플릿: 휴대폰 뒷자리 + "11*" 비번 방식인 방만 사용 가능
+          // (legacyTemplateOk 가 없는 예전 클라이언트 요청은 기존 동작 유지)
+          templateCode = NHN_TEMPLATE_GUEST_CONFIRM;
+          templateParams = createGuestConfirmationParams(reservationData);
+        } else {
+          // 출입 방식이 다른 방에 엉뚱한 현관 비번이 안내되지 않도록 발송하지 않는다
+          console.log('ℹ️ 출입 안내 템플릿(V2) 미설정 — 휴대폰 비번 방식이 아닌 방이라 발송 건너뜀');
+          return {
+            statusCode: 200,
+            headers,
+            body: JSON.stringify({
+              success: true,
+              skipped: true,
+              reason: 'entry_guide_template_not_ready',
+            }),
+          };
+        }
         break;
+      }
 
       case 'settlement_receive':
         templateCode = 'JH8637'; // 받을 돈 템플릿
@@ -221,6 +245,19 @@ function createGuestConfirmationParams(data) {
   console.log('🏷️ 템플릿 파라미터:', params);
 
   return params;
+}
+
+/**
+ * 게스트 예약 확인 V2 템플릿 파라미터 생성
+ * 기존 변수에서 '도어번호' 대신 '출입안내'(방별 문구)를 쓴다.
+ */
+function createGuestConfirmationParamsV2(data) {
+  const { 도어번호: _unused, ...base } = createGuestConfirmationParams(data);
+  void _unused;
+  return {
+    ...base,
+    '출입안내': String(data.entryGuide || '입실 전 방장에게 출입 방법을 문의해 주세요.').slice(0, 100),
+  };
 }
 
 /**
@@ -378,8 +415,9 @@ async function sendNhnAlimtalk({
 }
 
 /**
- * 알림톡 실패 시 대체 SMS 내용
+ * 알림톡 실패 시 대체 SMS 내용 (위 resendContent 주석을 풀면 사용)
  */
+// eslint-disable-next-line no-unused-vars
 function createFallbackSms(params) {
   return `[${params.라운지명} 예약 확인]
 ${params.성명}님

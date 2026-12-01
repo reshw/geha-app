@@ -5,6 +5,7 @@
  */
 
 import spaceSettingsService from './spaceSettingsService';
+import { buildEntryGuide, isCompatibleWithLegacyTemplate } from '../utils/entryGuide';
 
 const NOTIFICATION_API_URL = '/api/send-notification';
 
@@ -61,18 +62,12 @@ export async function sendGuestConfirmation(reservationData) {
       throw new Error('스페이스 ID가 없습니다.');
     }
 
-    // 게스트 정책 정보 가져오기 (계좌 정보 + 1박 요금)
-    let guestPolicy;
-    try {
-      guestPolicy = await spaceSettingsService.getGuestPolicy(reservationData.spaceId);
-    } catch (error) {
-      console.warn('게스트 정책 조회 실패, 기본값 사용:', error);
-      guestPolicy = {
-        accountBank: '카카오뱅크',
-        accountNumber: '7942-24-38529',
-        accountHolder: '이수진',
-        guestPricePerNight: 30000
-      };
+    // 게스트 정책 정보 가져오기 (계좌 정보 + 1박 요금 + 출입 안내)
+    // 조회에 실패하면 다른 방 계좌가 안내되지 않도록 기본값을 쓰지 않고 발송을 건너뛴다.
+    const guestPolicy = await spaceSettingsService.getGuestPolicy(reservationData.spaceId);
+    if (!guestPolicy.accountBank || !guestPolicy.accountNumber || !guestPolicy.accountHolder) {
+      console.warn('⚠️ 게스트 정책(입금 계좌)이 설정되지 않아 알림톡 발송을 건너뜁니다.');
+      return { success: true, skipped: true, reason: 'guest_policy_not_set' };
     }
 
     // 날짜 포맷팅 (YYYY-MM-DD)
@@ -89,16 +84,19 @@ export async function sendGuestConfirmation(reservationData) {
     const pricePerNightper10000 = pricePerNight / 10000;
 
     // 라운지명 (전달받거나 기본값)
-    const loungeName = reservationData.spaceName || '조강308호';
+    const loungeName = reservationData.spaceName || '라운지';
 
     // 계좌 정보 (게스트 정책에서 가져옴)
     const accountBank = guestPolicy.accountBank;
     const accountNumber = guestPolicy.accountNumber;
     const accountHolder = guestPolicy.accountHolder;
 
-    // 현관번호 = 휴대폰 뒷자리 4자리
-    // 예: 010-1234-5678 → "5678" 전달 → 템플릿에서 "567811*" 표시
+    // 현관번호 = 휴대폰 뒷자리 4자리 (기존 템플릿 JH8636 용: 템플릿에서 "567811*" 표시)
     const doorNumber = extractPhoneLast4Digits(reservationData.phone);
+
+    // 출입 안내 문구 (새 템플릿 용: 방 설정에 따라 비번 또는 안내 문구)
+    const entryGuide = buildEntryGuide(guestPolicy, reservationData.phone);
+    const legacyTemplateOk = isCompatibleWithLegacyTemplate(guestPolicy);
 
     console.log('📋 알림톡 발송 데이터:', {
       name: reservationData.name,
@@ -114,6 +112,8 @@ export async function sendGuestConfirmation(reservationData) {
       accountNumber,
       accountHolder,
       doorNumber,
+      entryGuide,
+      legacyTemplateOk,
     });
 
     // 서버리스 함수 호출
@@ -138,6 +138,8 @@ export async function sendGuestConfirmation(reservationData) {
           accountNumber,    // 추가
           accountHolder,    // 추가
           doorNumber,
+          entryGuide,
+          legacyTemplateOk,
         },
       }),
     });

@@ -3,7 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import useStore from '../store/useStore';
 import spaceSettingsService from '../services/spaceSettingsService';
 import { canManageSpace } from '../utils/permissions';
-import { ArrowLeft, DollarSign, CreditCard, User, Building, Save, Info } from 'lucide-react';
+import { ArrowLeft, DollarSign, CreditCard, User, Building, Save, Info, KeyRound } from 'lucide-react';
+import {
+  ENTRY_GUIDE_MODES,
+  ENTRY_GUIDE_TEXT_MAX,
+  DEFAULT_ENTRY_GUIDE_TEXT,
+  buildEntryGuide,
+} from '../utils/entryGuide';
 
 export default function GuestPolicySettingsPage() {
   const navigate = useNavigate();
@@ -17,6 +23,9 @@ export default function GuestPolicySettingsPage() {
     accountNumber: '',
     accountHolder: '',
     guestPricePerNight: 30000, // 기본값 30,000원
+    entryGuideMode: ENTRY_GUIDE_MODES.CUSTOM,
+    entryGuideSuffix: '',
+    entryGuideText: '',
   });
 
   // 권한 체크 및 초기 데이터 로드
@@ -50,6 +59,9 @@ export default function GuestPolicySettingsPage() {
         accountNumber: data.accountNumber || '',
         accountHolder: data.accountHolder || '',
         guestPricePerNight: data.guestPricePerNight || 30000,
+        entryGuideMode: data.entryGuideMode || ENTRY_GUIDE_MODES.CUSTOM,
+        entryGuideSuffix: data.entryGuideSuffix || '',
+        entryGuideText: data.entryGuideText || '',
       });
     } catch (error) {
       console.error('게스트 정책 로드 실패:', error);
@@ -104,6 +116,9 @@ export default function GuestPolicySettingsPage() {
           accountNumber: formData.accountNumber.trim(),
           accountHolder: formData.accountHolder.trim(),
           guestPricePerNight: parseInt(formData.guestPricePerNight),
+          entryGuideMode: formData.entryGuideMode,
+          entryGuideSuffix: formData.entryGuideSuffix.trim(),
+          entryGuideText: formData.entryGuideText.trim().slice(0, ENTRY_GUIDE_TEXT_MAX),
         },
         user.id,
         user.displayName || user.name
@@ -264,6 +279,86 @@ export default function GuestPolicySettingsPage() {
           </div>
         </div>
 
+        {/* 출입 안내 */}
+        <div className="bg-white rounded-xl shadow-sm p-6 mb-4">
+          <h2 className="text-lg font-bold text-gray-900 mb-1 flex items-center gap-2">
+            <KeyRound className="w-5 h-5 text-blue-600" />
+            출입 안내
+          </h2>
+          <p className="text-sm text-gray-500 mb-4">
+            게스트 예약 확정 알림톡에 들어갈 출입 방법입니다.
+          </p>
+
+          <div className="space-y-3">
+            <label className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer ${
+              formData.entryGuideMode === ENTRY_GUIDE_MODES.PHONE_LAST4 ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+            }`}>
+              <input
+                type="radio"
+                name="entryGuideMode"
+                className="mt-1"
+                checked={formData.entryGuideMode === ENTRY_GUIDE_MODES.PHONE_LAST4}
+                onChange={() => handleInputChange('entryGuideMode', ENTRY_GUIDE_MODES.PHONE_LAST4)}
+              />
+              <div>
+                <p className="font-semibold text-gray-900">게스트 휴대폰 뒷자리로 현관 비번 안내</p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  방장이 도어락 앱에서 숙박 기간 동안만 쓰는 비번(휴대폰 뒷자리 4자리)을 미리 세팅하는 경우
+                </p>
+              </div>
+            </label>
+
+            {formData.entryGuideMode === ENTRY_GUIDE_MODES.PHONE_LAST4 && (
+              <div className="pl-9">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  뒷자리 4자리 뒤에 붙는 문자 (선택)
+                </label>
+                <input
+                  type="text"
+                  value={formData.entryGuideSuffix}
+                  onChange={(e) => handleInputChange('entryGuideSuffix', e.target.value.slice(0, 10))}
+                  placeholder="예: 11*"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+
+            <label className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer ${
+              formData.entryGuideMode === ENTRY_GUIDE_MODES.CUSTOM ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+            }`}>
+              <input
+                type="radio"
+                name="entryGuideMode"
+                className="mt-1"
+                checked={formData.entryGuideMode === ENTRY_GUIDE_MODES.CUSTOM}
+                onChange={() => handleInputChange('entryGuideMode', ENTRY_GUIDE_MODES.CUSTOM)}
+              />
+              <div>
+                <p className="font-semibold text-gray-900">안내 문구 직접 입력</p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  키박스, 관리실 수령, 방장 연락 등 다른 방식인 경우
+                </p>
+              </div>
+            </label>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                {formData.entryGuideMode === ENTRY_GUIDE_MODES.CUSTOM ? '안내 문구' : '추가 안내 (선택)'}
+              </label>
+              <textarea
+                value={formData.entryGuideText}
+                onChange={(e) => handleInputChange('entryGuideText', e.target.value.slice(0, ENTRY_GUIDE_TEXT_MAX))}
+                placeholder={formData.entryGuideMode === ENTRY_GUIDE_MODES.CUSTOM ? DEFAULT_ENTRY_GUIDE_TEXT : '예: 주차는 B2 방문자 구역'}
+                rows={2}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              />
+              <p className="text-xs text-gray-400 text-right mt-1">
+                {formData.entryGuideText.length}/{ENTRY_GUIDE_TEXT_MAX}
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* 미리보기 */}
         <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl shadow-sm p-6 mb-6">
           <h3 className="text-sm font-bold text-gray-700 mb-3">📱 알림톡 미리보기</h3>
@@ -277,8 +372,11 @@ export default function GuestPolicySettingsPage() {
             <p className="text-gray-800">
               <strong>1박 요금:</strong> {formatCurrency(formData.guestPricePerNight) || '30,000'}원
             </p>
+            <p className="text-gray-800">
+              <strong>출입 안내:</strong> {buildEntryGuide(formData, '010-1234-5678')}
+            </p>
             <p className="text-xs text-gray-500 mt-3">
-              * 실제 알림톡에서는 숙박일수에 따라 총 금액이 자동 계산됩니다.
+              * 실제 알림톡에서는 숙박일수에 따라 총 금액이 자동 계산됩니다. (예시 번호 010-1234-5678 기준)
             </p>
           </div>
         </div>

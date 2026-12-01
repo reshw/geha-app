@@ -311,7 +311,7 @@ class ReservationService {
         const notificationData = {
           ...reservationData,
           spaceId: spaceId,  // ← notificationService에서 게스트 정책 조회에 필요
-          spaceName: spaceData.name || '조강308호',
+          spaceName: spaceData.name || '라운지',
           hostDisplayName: reservationData.hostDisplayName || ''
         };
 
@@ -346,7 +346,7 @@ class ReservationService {
                   birthYear: reservationData.birthYear,
                   hostDisplayName: reservationData.hostDisplayName,
                   memo: reservationData.memo,
-                  spaceName: spaceData.name || '조강308호',
+                  spaceName: spaceData.name || '라운지',
                   accountInfo: spaceData.accountBank && spaceData.accountNumber
                     ? `${spaceData.accountBank} ${spaceData.accountNumber} ${spaceData.accountHolder}`
                     : undefined,
