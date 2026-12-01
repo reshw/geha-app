@@ -28,7 +28,7 @@ class AuthService {
   async _assertOk(res, label) {
     if (!res.ok) {
       let text = '';
-      try { text = await res.text(); } catch {}
+      try { text = await res.text(); } catch { /* 본문을 못 읽어도 상태 코드로 에러 처리 */ }
       throw new Error(`${label} 실패(${res.status}). ${text || ''}`.trim());
     }
   }
@@ -218,10 +218,11 @@ class AuthService {
   }
 
   // ----- 4-0-1) 카카오 로그인 최초 1회: 가입 폼 없이 카카오 값으로 자동 가입 -----
+  // 표시 이름은 실명 우선 (실명이 없을 때만 카카오 닉네임)
   async registerFromKakao(kakaoUserInfo) {
     const displayName = this.sanitizeDisplayName(
-      kakaoUserInfo.kakaoNickname,
-      kakaoUserInfo.realName
+      kakaoUserInfo.realName,
+      kakaoUserInfo.kakaoNickname
     );
 
     return this.registerUser({
@@ -239,12 +240,14 @@ class AuthService {
   }
 
   // ----- 4-0-2) 닉네임#태그가 없는 기존 사용자: 기존 값을 살려 자동 부여 -----
+  // 기존 표시 이름 → 실명 → 닉네임 순
   async assignFullTagToExistingUser(userId, userData, kakaoUserInfo) {
     const displayName = this.sanitizeDisplayName(
       userData.displayName,
+      userData.realName,
+      kakaoUserInfo.realName,
       userData.nickname,
-      kakaoUserInfo.kakaoNickname,
-      userData.realName
+      kakaoUserInfo.kakaoNickname
     );
     const displayTag = await this.generateDiscriminator(displayName);
     const fullTag = `${displayName}#${displayTag}`;
