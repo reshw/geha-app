@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Download, Image as ImageIcon } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { formatCurrency, getCurrencyUnit } from '../../utils/currency';
+import { formatWeekRange } from '../../services/settlementService';
 
 const SettlementTableView = ({
   receipts,
@@ -14,6 +15,9 @@ const SettlementTableView = ({
   settlement
 }) => {
   const tableRef = useRef(null);
+  // 주차 ID(2026-W49)는 시스템용 표기라 화면·파일명에는 날짜 범위(11.30~12.06)로 보여준다
+  const weekRange = weekId ? formatWeekRange(weekId) : '';
+  const weekFileLabel = weekRange ? weekRange.replace(/\./g, '').replace('~', '-') : 'export';
   const [isCapturing, setIsCapturing] = useState(false);
 
   // 날짜별로 영수증 그룹핑 (귀속일 기준)
@@ -145,7 +149,7 @@ const SettlementTableView = ({
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', `정산_${weekId || 'export'}.csv`);
+    link.setAttribute('download', `정산_${weekFileLabel}.csv`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -197,7 +201,7 @@ const SettlementTableView = ({
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `정산표_${weekId || 'export'}.png`;
+        link.download = `정산표_${weekFileLabel}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -247,7 +251,7 @@ const SettlementTableView = ({
         {/* 테이블 제목 (이미지 캡처 시 포함) */}
         <div className="mb-3 flex items-start justify-between">
           <h2 className="text-lg font-bold text-gray-900 flex-1 text-center">
-            {weekId ? `[${weekId}] 주차 정산` : '정산표'}
+            {weekRange ? `[${weekRange}] 정산` : '정산표'}
           </h2>
           <div className="flex flex-col items-end gap-1">
             {settlement?.allSettled && (
@@ -307,7 +311,7 @@ const SettlementTableView = ({
                     {isFirstDateRow && (
                       <td
                         rowSpan={dateRowSpan}
-                        className="border border-gray-300 px-3 py-2 text-center font-semibold bg-gray-50 align-top"
+                        className="border border-gray-300 px-3 py-2 text-center font-semibold bg-gray-50 align-middle"
                       >
                         {date}
                       </td>
@@ -317,7 +321,7 @@ const SettlementTableView = ({
                     {isFirstItemOfReceipt && (
                       <td
                         rowSpan={receipt.items.length}
-                        className="border border-gray-300 px-3 py-2 align-top"
+                        className="border border-gray-300 px-3 py-2 align-middle"
                       >
                         {receipt.memo || '-'}
                       </td>
@@ -337,7 +341,7 @@ const SettlementTableView = ({
                     {isFirstItemOfReceipt && (
                       <td
                         rowSpan={receipt.items.length}
-                        className="border border-gray-300 px-3 py-2 text-center align-top"
+                        className="border border-gray-300 px-3 py-2 text-center align-middle"
                       >
                         {userProfiles[receipt.paidBy]?.displayName || receipt.paidByName}
                       </td>

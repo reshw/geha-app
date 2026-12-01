@@ -65,6 +65,27 @@ const getWeekRange = (date = new Date()) => {
 };
 
 /**
+ * 주차 ID(YYYY-Wxx)를 사람이 읽는 날짜 범위로 변환 (월~일)
+ * 예: '2026-W49' → '11.30~12.06'
+ * 주차 ID 형식이 아니면 받은 값을 그대로 돌려준다.
+ */
+const formatWeekRange = (weekId) => {
+  const match = /^(\d{4})-W(\d{2})$/.exec(weekId || '');
+  if (!match) return weekId || '';
+
+  const year = Number(match[1]);
+  const week = Number(match[2]);
+
+  // ISO 8601: 1월 4일이 속한 주가 1주차. 그 주의 월요일 + (week-1)주
+  const jan4 = new Date(year, 0, 4);
+  const monday = new Date(year, 0, 4 - ((jan4.getDay() + 6) % 7) + (week - 1) * 7);
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+
+  const md = (d) => `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  return `${md(monday)}~${md(sunday)}`;
+};
+
+/**
  * 'YYYY-MM-DD' 문자열 → 로컬 Date (타임존 밀림 방지)
  */
 const parseDateString = (str) => {
@@ -516,14 +537,14 @@ const settlementService = {
     if (fromSettlement?.status === 'settled') {
       return {
         ok: false,
-        reason: `이 영수증이 속한 주차(${fromWeekId})는 이미 접수완료되어 다른 주차로 옮길 수 없습니다.`,
+        reason: `이 영수증이 속한 ${formatWeekRange(fromWeekId)} 정산은 이미 접수완료되어 다른 날짜로 옮길 수 없습니다.`,
       };
     }
 
     if (toSettlement?.status === 'settled' || (await this.isImplicitlyClosed(spaceId, toWeekId))) {
       return {
         ok: false,
-        reason: `${toWeekId} 주차는 접수완료/마감되어 옮길 수 없습니다. 다른 날짜를 선택해주세요.`,
+        reason: `${formatWeekRange(toWeekId)} 정산은 접수완료/마감되어 옮길 수 없습니다. 다른 날짜를 선택해주세요.`,
       };
     }
 
@@ -591,7 +612,9 @@ const settlementService = {
           if (newBelongsWeekId !== weekId) {
             const check = await this.checkReceiptMove(spaceId, weekId, newBelongsWeekId);
             if (!check.ok) {
-              throw new Error(check.reason);
+              const blocked = new Error(check.reason);
+              blocked.code = 'RECEIPT_MOVE_BLOCKED'; // 화면에 그대로 보여줘도 되는 메시지
+              throw blocked;
             }
             targetWeekId = newBelongsWeekId;
           }
@@ -1301,6 +1324,6 @@ const settlementService = {
 };
 
 // 유틸리티 함수 export
-export { getWeekId, getWeekRange };
+export { getWeekId, getWeekRange, formatWeekRange };
 
 export default settlementService;

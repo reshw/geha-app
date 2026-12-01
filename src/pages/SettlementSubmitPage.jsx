@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import useStore from '../store/useStore';
-import settlementService, { getWeekId } from '../services/settlementService';
+import settlementService, { getWeekId, formatWeekRange } from '../services/settlementService';
 import authService from '../services/authService';
 import LoginOverlay from '../components/auth/LoginOverlay';
 import { getCurrencyUnit } from '../utils/currency';
@@ -466,7 +466,7 @@ const SettlementSubmitPage = () => {
         // 수정 모드
         const result = await settlementService.updateReceipt(selectedSpace.id, weekId, receiptId, receiptData);
         alert(result?.moved
-          ? `영수증이 수정되어 ${result.weekId} 주차로 옮겨졌습니다! ✏️`
+          ? `영수증이 수정되어 ${formatWeekRange(result.weekId)} 정산으로 옮겨졌습니다! ✏️`
           : '영수증이 수정되었습니다! ✏️');
       } else {
         // 제출 모드
@@ -481,7 +481,7 @@ const SettlementSubmitPage = () => {
     } catch (error) {
       console.error(isEditMode ? '영수증 수정 실패:' : '영수증 제출 실패:', error);
       alert(isEditMode
-        ? (error?.message && /주차/.test(error.message) ? error.message : '영수증 수정에 실패했습니다. 다시 시도해주세요.')
+        ? (error?.code === 'RECEIPT_MOVE_BLOCKED' ? error.message : '영수증 수정에 실패했습니다. 다시 시도해주세요.')
         : '영수증 제출에 실패했습니다. 다시 시도해주세요.');
     } finally {
       setLoading(false);
@@ -559,7 +559,7 @@ const SettlementSubmitPage = () => {
             {isEditMode && moveCheck.toWeekId && moveCheck.ok && (
               <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                 <p className="text-sm text-blue-800">
-                  📅 저장하면 이 영수증이 <b>{moveCheck.toWeekId}</b> 주차로 옮겨집니다.
+                  📅 저장하면 이 영수증이 <b>{formatWeekRange(moveCheck.toWeekId)}</b> 정산으로 옮겨집니다.
                 </p>
               </div>
             )}
@@ -571,10 +571,10 @@ const SettlementSubmitPage = () => {
             {!isEditMode && isTargetWeekSettled && (
               <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
                 <p className="text-sm text-amber-800">
-                  ⚠️ 해당 주차 정산이 마감되어 이번 주 정산에 추가됩니다.
+                  ⚠️ 해당 날짜의 정산이 마감되어 이번 주 정산에 추가됩니다.
                   <br />
                   <span className="text-xs text-amber-600 mt-1 block">
-                    귀속일은 {belongsToDate}로 기록되지만, 정산은 이번 주차에 포함됩니다.
+                    귀속일은 {belongsToDate}로 기록되지만, 정산은 이번 주 정산에 포함됩니다.
                   </span>
                 </p>
               </div>
