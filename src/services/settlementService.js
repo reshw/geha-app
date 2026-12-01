@@ -7,6 +7,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  writeBatch,
   query,
   where,
   orderBy,
@@ -61,6 +62,24 @@ const getWeekRange = (date = new Date()) => {
   weekEnd.setHours(23, 59, 59, 999);
   
   return { weekStart, weekEnd };
+};
+
+/**
+ * 'YYYY-MM-DD' 문자열 → 로컬 Date (타임존 밀림 방지)
+ */
+const parseDateString = (str) => {
+  const [y, m, d] = String(str).split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+};
+
+/**
+ * Date → 'YYYY-MM-DD' 문자열 (로컬 기준)
+ */
+const formatDateString = (date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 };
 
 /**
@@ -481,7 +500,40 @@ const settlementService = {
   },
 
   /**
+   * 영수증을 다른 주차로 옮길 수 있는지 확인
+   * - 옮겨오는 주차: 접수완료(settled)이거나 암묵적으로 마감된 주차는 불가
+   * - 옮겨가는 원래 주차: 접수완료(settled) 상태면 불가 (이미 확정·알림 발송된 정산이 바뀌므로)
+   * @returns {{ ok: boolean, reason?: string }}
+   */
+  async checkReceiptMove(spaceId, fromWeekId, toWeekId) {
+    if (fromWeekId === toWeekId) return { ok: true };
+
+    const [fromSettlement, toSettlement] = await Promise.all([
+      this.getWeekSettlement(spaceId, fromWeekId),
+      this.getWeekSettlement(spaceId, toWeekId),
+    ]);
+
+    if (fromSettlement?.status === 'settled') {
+      return {
+        ok: false,
+        reason: `이 영수증이 속한 주차(${fromWeekId})는 이미 접수완료되어 다른 주차로 옮길 수 없습니다.`,
+      };
+    }
+
+    if (toSettlement?.status === 'settled' || (await this.isImplicitlyClosed(spaceId, toWeekId))) {
+      return {
+        ok: false,
+        reason: `${toWeekId} 주차는 접수완료/마감되어 옮길 수 없습니다. 다른 날짜를 선택해주세요.`,
+      };
+    }
+
+    return { ok: true };
+  },
+
+  /**
    * 영수증 수정
+   * belongsToDate(사용일)가 바뀌어 다른 주차에 속하게 되면 영수증을 해당 주차로 이동한다.
+   * @returns {{ moved: boolean, weekId: string, receiptId: string }}
    */
   async updateReceipt(spaceId, weekId, receiptId, receiptData) {
     try {
@@ -493,6 +545,7 @@ const settlementService = {
         memo,
         imageUrl,
         items,
+        belongsToDate,
       } = receiptData;
 
       // 총액 계산
@@ -506,9 +559,8 @@ const settlementService = {
         perPerson: Math.ceil(item.amount / item.splitAmong.length),
       }));
 
-      // 영수증 업데이트
       const receiptRef = doc(db, 'spaces', spaceId, 'settlement', weekId, 'receipts', receiptId);
-      await updateDoc(receiptRef, {
+      const updates = {
         paidBy,
         paidByName,
         memo: memo || '',
@@ -516,13 +568,65 @@ const settlementService = {
         items: processedItems,
         totalAmount,
         updatedAt: Timestamp.now(),
-      });
+      };
 
-      // Settlement 계산 업데이트
+      // 사용일(귀속일) 변경 확인
+      let targetWeekId = weekId;
+      let currentReceipt = null;
+      if (belongsToDate) {
+        const currentSnap = await getDoc(receiptRef);
+        if (!currentSnap.exists()) {
+          throw new Error('영수증을 찾을 수 없습니다.');
+        }
+        currentReceipt = currentSnap.data();
+
+        const currentDate = currentReceipt.belongsToDate
+          || (currentReceipt.createdAt ? formatDateString(currentReceipt.createdAt.toDate()) : '');
+
+        if (belongsToDate !== currentDate) {
+          const newBelongsWeekId = getWeekId(parseDateString(belongsToDate));
+          updates.belongsToDate = belongsToDate;
+          updates.belongsToWeekId = newBelongsWeekId;
+
+          if (newBelongsWeekId !== weekId) {
+            const check = await this.checkReceiptMove(spaceId, weekId, newBelongsWeekId);
+            if (!check.ok) {
+              throw new Error(check.reason);
+            }
+            targetWeekId = newBelongsWeekId;
+          }
+        }
+      }
+
+      if (targetWeekId === weekId) {
+        // 같은 주차 안에서 수정
+        await updateDoc(receiptRef, updates);
+        await this.updateSettlementCalculation(spaceId, weekId);
+
+        console.log('✅ 영수증 수정 완료');
+        return { moved: false, weekId, receiptId };
+      }
+
+      // 다른 주차로 이동: 새 주차에 쓰고 기존 주차에서 삭제 (원자적으로)
+      let newReceiptId = receiptId;
+      let newRef = doc(db, 'spaces', spaceId, 'settlement', targetWeekId, 'receipts', newReceiptId);
+      if ((await getDoc(newRef)).exists()) {
+        // 같은 ID가 이미 있으면 충돌 방지용 접미사
+        newReceiptId = `${receiptId}-m${Date.now() % 1000}`;
+        newRef = doc(db, 'spaces', spaceId, 'settlement', targetWeekId, 'receipts', newReceiptId);
+      }
+
+      const batch = writeBatch(db);
+      batch.set(newRef, { ...currentReceipt, ...updates, id: newReceiptId });
+      batch.delete(receiptRef);
+      await batch.commit();
+
+      // 양쪽 주차 정산 다시 계산
       await this.updateSettlementCalculation(spaceId, weekId);
+      await this.updateSettlementCalculation(spaceId, targetWeekId);
 
-      console.log('✅ 영수증 수정 완료');
-      return true;
+      console.log(`✅ 영수증 수정 + 주차 이동 완료: ${weekId} → ${targetWeekId}`);
+      return { moved: true, weekId: targetWeekId, receiptId: newReceiptId };
     } catch (error) {
       console.error('❌ updateReceipt 실패:', error);
       throw error;

@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import useStore from '../store/useStore';
-import settlementService from '../services/settlementService';
+import settlementService, { getWeekId } from '../services/settlementService';
 import authService from '../services/authService';
 import LoginOverlay from '../components/auth/LoginOverlay';
 import { getCurrencyUnit } from '../utils/currency';
@@ -55,6 +55,10 @@ const SettlementSubmitPage = () => {
   const [targetWeekSettlement, setTargetWeekSettlement] = useState(null);
   const [isTargetWeekSettled, setIsTargetWeekSettled] = useState(false);
 
+  // 수정 모드: 사용일(귀속일) 변경으로 주차가 바뀌는 경우의 이동 가능 여부
+  const [originalBelongsToDate, setOriginalBelongsToDate] = useState(null);
+  const [moveCheck, setMoveCheck] = useState({ ok: true, toWeekId: null, reason: '' });
+
   // 납부자 (기본: 본인)
   const [paidBy, setPaidBy] = useState('');
   const [paidByName, setPaidByName] = useState('');
@@ -89,6 +93,36 @@ const SettlementSubmitPage = () => {
       checkTargetWeekSettlement();
     }
   }, [selectedSpace, belongsToDate, isEditMode]);
+
+  // 수정 모드에서 사용일이 바뀌면 이동 대상 주차가 열려 있는지 확인
+  useEffect(() => {
+    if (!isEditMode || !selectedSpace || !originalBelongsToDate || !belongsToDate) return;
+
+    if (belongsToDate === originalBelongsToDate) {
+      setMoveCheck({ ok: true, toWeekId: null, reason: '' });
+      return;
+    }
+
+    let cancelled = false;
+    const [y, m, d] = belongsToDate.split('-').map(Number);
+    const toWeekId = getWeekId(new Date(y, m - 1, d));
+
+    if (toWeekId === weekId) {
+      setMoveCheck({ ok: true, toWeekId: null, reason: '' });
+      return;
+    }
+
+    settlementService.checkReceiptMove(selectedSpace.id, weekId, toWeekId)
+      .then((result) => {
+        if (!cancelled) setMoveCheck({ ok: result.ok, toWeekId, reason: result.reason || '' });
+      })
+      .catch((error) => {
+        console.error('주차 이동 가능 여부 확인 실패:', error);
+        if (!cancelled) setMoveCheck({ ok: false, toWeekId, reason: '주차 상태를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.' });
+      });
+
+    return () => { cancelled = true; };
+  }, [isEditMode, selectedSpace, belongsToDate, originalBelongsToDate, weekId]);
 
   useEffect(() => {
     if (user && !isEditMode) {
@@ -127,6 +161,17 @@ const SettlementSubmitPage = () => {
       setMemo(receipt.memo || '');
       setExistingImageUrl(receipt.imageUrl);
       setImagePreview(receipt.imageUrl);
+
+      // 사용일(귀속일): 없으면 제출일로 대체
+      const createdDate = receipt.createdAt instanceof Date ? receipt.createdAt : null;
+      const loadedDate = receipt.belongsToDate
+        || (createdDate
+          ? `${createdDate.getFullYear()}-${String(createdDate.getMonth() + 1).padStart(2, '0')}-${String(createdDate.getDate()).padStart(2, '0')}`
+          : '');
+      if (loadedDate) {
+        setBelongsToDate(loadedDate);
+        setOriginalBelongsToDate(loadedDate);
+      }
 
       // 항목 데이터 복원
       const loadedItems = receipt.items.map((item, index) => ({
@@ -360,6 +405,11 @@ const SettlementSubmitPage = () => {
 
   // 제출 유효성 검사
   const validateForm = () => {
+    if (!belongsToDate) {
+      alert('귀속일을 선택해주세요.');
+      return false;
+    }
+
     if (!imageFile && !existingImageUrl) {
       alert('영수증 사진을 첨부해주세요.');
       return false;
@@ -414,8 +464,10 @@ const SettlementSubmitPage = () => {
 
       if (isEditMode) {
         // 수정 모드
-        await settlementService.updateReceipt(selectedSpace.id, weekId, receiptId, receiptData);
-        alert('영수증이 수정되었습니다! ✏️');
+        const result = await settlementService.updateReceipt(selectedSpace.id, weekId, receiptId, receiptData);
+        alert(result?.moved
+          ? `영수증이 수정되어 ${result.weekId} 주차로 옮겨졌습니다! ✏️`
+          : '영수증이 수정되었습니다! ✏️');
       } else {
         // 제출 모드
         receiptData.submittedBy = user.id;
@@ -428,7 +480,9 @@ const SettlementSubmitPage = () => {
 
     } catch (error) {
       console.error(isEditMode ? '영수증 수정 실패:' : '영수증 제출 실패:', error);
-      alert(isEditMode ? '영수증 수정에 실패했습니다. 다시 시도해주세요.' : '영수증 제출에 실패했습니다. 다시 시도해주세요.');
+      alert(isEditMode
+        ? (error?.message && /주차/.test(error.message) ? error.message : '영수증 수정에 실패했습니다. 다시 시도해주세요.')
+        : '영수증 제출에 실패했습니다. 다시 시도해주세요.');
     } finally {
       setLoading(false);
       setUploading(false);
@@ -488,12 +542,11 @@ const SettlementSubmitPage = () => {
       </div>
 
       <div className="p-4 space-y-4">
-        {/* 귀속일 선택 */}
-        {!isEditMode && (
-          <div className="bg-white rounded-xl p-4 shadow-sm" data-tour="belongs-date-section">
+        {/* 귀속일 선택 (수정 모드에서도 변경 가능 — 다른 주차로 옮겨짐) */}
+        <div className="bg-white rounded-xl p-4 shadow-sm" data-tour="belongs-date-section">
             <h3 className="font-bold text-gray-900 mb-3 flex items-center gap-2">
               <Calendar className="w-5 h-5 text-blue-600" />
-              귀속일
+              {isEditMode ? '귀속일 (사용일)' : '귀속일'}
             </h3>
             <input
               type="date"
@@ -503,7 +556,19 @@ const SettlementSubmitPage = () => {
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               data-tour="belongs-date-input"
             />
-            {isTargetWeekSettled && (
+            {isEditMode && moveCheck.toWeekId && moveCheck.ok && (
+              <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <p className="text-sm text-blue-800">
+                  📅 저장하면 이 영수증이 <b>{moveCheck.toWeekId}</b> 주차로 옮겨집니다.
+                </p>
+              </div>
+            )}
+            {isEditMode && !moveCheck.ok && (
+              <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                <p className="text-sm text-amber-800">⚠️ {moveCheck.reason}</p>
+              </div>
+            )}
+            {!isEditMode && isTargetWeekSettled && (
               <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
                 <p className="text-sm text-amber-800">
                   ⚠️ 해당 주차 정산이 마감되어 이번 주 정산에 추가됩니다.
@@ -515,7 +580,6 @@ const SettlementSubmitPage = () => {
               </div>
             )}
           </div>
-        )}
 
         {/* 영수증 사진 */}
         <div className="bg-white rounded-xl p-4 shadow-sm receipt-image-upload">
@@ -905,7 +969,7 @@ const SettlementSubmitPage = () => {
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-gray-200">
         <button
           onClick={handleSubmit}
-          disabled={loading || uploading}
+          disabled={loading || uploading || (isEditMode && !moveCheck.ok)}
           className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
         >
           {loading || uploading ? (
