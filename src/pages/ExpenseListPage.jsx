@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Calendar, User, CheckCircle, XCircle, Clock, ChevronDown, ChevronUp, Filter, Settings, X, ArrowLeft } from 'lucide-react';
+import { Plus, Calendar, User, CheckCircle, XCircle, Clock, ChevronDown, ChevronUp, Filter, Settings, X, ArrowLeft, Download } from 'lucide-react';
 import { doc, getDoc, setDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { useAuth } from '../hooks/useAuth';
@@ -206,6 +206,144 @@ const ExpenseListPage = () => {
   const clearDateFilter = () => {
     setStartDate('');
     setEndDate('');
+  };
+
+  const exportToCSV = () => {
+    if (filteredExpenses.length === 0) {
+      alert('내보낼 데이터가 없습니다.');
+      return;
+    }
+
+    // 날짜순 정렬 (오래된 순)
+    const sortedExpenses = [...filteredExpenses].sort((a, b) =>
+      new Date(a.usedAt) - new Date(b.usedAt)
+    );
+
+    // CSV 헤더 (가계부 형식 - 품목별)
+    const headers = ['날짜', '품목명', '규격', '수량', '단가', '입금', '출금', '잔액', '상태', '사용자', '메모'];
+
+    // 잔액 계산을 위한 변수
+    let runningBalance = 0;
+
+    // CSV 데이터 생성 (품목별로 행 분리)
+    const csvData = [];
+
+    sortedExpenses.forEach(expense => {
+      // 한국 시간대로 날짜 변환
+      const date = new Date(expense.usedAt).toLocaleDateString('ko-KR', {
+        timeZone: 'Asia/Seoul',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      });
+      const userName = expense.userName || '-';
+      const status = expense.status === 'pending' ? '대기중' :
+                     expense.status === 'approved' ? '승인' : '거부';
+      const memo = expense.memo || '-';
+
+      // 입금/출금 총액
+      const amount = expense.totalAmount || 0;
+      const totalIncome = expense.type === 'income' ? amount : 0;
+      const totalOutcome = expense.type === 'income' ? 0 : amount;
+
+      // 잔액 계산 (승인된 항목만 반영)
+      if (expense.status === 'approved') {
+        runningBalance += (totalIncome - totalOutcome);
+      }
+      const balance = expense.status === 'approved' ? runningBalance.toLocaleString() : '-';
+
+      // 입금인 경우 (1개 행)
+      if (expense.type === 'income') {
+        let itemName = expense.itemName || '입금';
+        let itemSpec = '';
+
+        if (expense.transactionType === 'auto_guest_reservation' && expense.guestInfo) {
+          itemSpec = `게스트: ${expense.guestInfo.name}, ${expense.guestInfo.nights}박`;
+        }
+
+        csvData.push([
+          date,
+          itemName,
+          itemSpec,
+          '', // 수량
+          '', // 단가
+          totalIncome.toLocaleString(), // 입금
+          '', // 출금
+          balance, // 잔액
+          status,
+          userName,
+          memo
+        ]);
+      }
+      // 지출인 경우 (품목별로 행 분리)
+      else {
+        if (expense.items && expense.items.length > 0) {
+          expense.items.forEach((item, index) => {
+            const isFirstItem = index === 0;
+            const isLastItem = index === expense.items.length - 1;
+
+            csvData.push([
+              isFirstItem ? date : '', // 첫 품목만 날짜 표시
+              item.itemName,
+              item.itemSpec || '',
+              item.itemQty ?? '',
+              (item.itemPrice ?? 0).toLocaleString(),
+              '', // 입금
+              (item.total ?? 0).toLocaleString(), // 출금
+              isLastItem ? balance : '', // 마지막 품목만 잔액 표시
+              isFirstItem ? status : '', // 첫 품목만 상태 표시
+              isFirstItem ? userName : '', // 첫 품목만 사용자 표시
+              isFirstItem ? memo : '' // 첫 품목만 메모 표시
+            ]);
+          });
+        } else {
+          // 품목이 없는 경우
+          csvData.push([
+            date,
+            '항목 없음',
+            '',
+            '',
+            '',
+            '',
+            totalOutcome.toLocaleString(),
+            balance,
+            status,
+            userName,
+            memo
+          ]);
+        }
+      }
+    });
+
+    // CSV 문자열 생성
+    const csvContent = [
+      headers.join(','),
+      // 큰따옴표는 두 번 써서 이스케이프 (CSV 규칙)
+      ...csvData.map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+
+    // BOM 추가 (엑셀에서 한글 깨짐 방지)
+    const BOM = '\uFEFF';
+    const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+
+    // 파일 다운로드
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    const today = new Date().toLocaleDateString('ko-KR', {
+      timeZone: 'Asia/Seoul',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).replace(/\./g, '').replace(/\s/g, '');
+    const fileName = `운영비_${selectedSpace?.spaceName || '스페이스'}_${today}.csv`;
+
+    link.setAttribute('href', url);
+    link.setAttribute('download', fileName);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
   
   const handleApprove = async (expenseId) => {
@@ -442,6 +580,13 @@ const ExpenseListPage = () => {
               }`}
             >
               <Filter className="w-5 h-5" />
+            </button>
+            <button
+              onClick={exportToCSV}
+              className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+              title="CSV로 내보내기"
+            >
+              <Download className="w-5 h-5" />
             </button>
             {isManager && (
               <button
