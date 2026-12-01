@@ -5,12 +5,14 @@ import {
   Settings2,
   Share2,
   LogOut,
-  ChevronRight
+  ChevronRight,
+  Shield
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import useStore from '../store/useStore';
 import spaceSettingsService from '../services/spaceSettingsService';
 import spaceService from '../services/spaceService';
+import { checkSuperAdmin } from '../services/demoDataService';
 import { AVAILABLE_FEATURES } from '../utils/features';
 import { canManageSpace } from '../utils/permissions';
 import { USER_TYPE_LABELS } from '../utils/constants';
@@ -18,16 +20,23 @@ import LoginOverlay from '../components/auth/LoginOverlay';
 
 const MorePage = () => {
   const navigate = useNavigate();
-  const { user, isLoggedIn, logout } = useAuth();
+  const { user, isLoggedIn } = useAuth();
   const { selectedSpace, spaces, setSpaces, setSelectedSpace } = useStore();
   const [featuresConfig, setFeaturesConfig] = useState({});
   const [loadingFeatures, setLoadingFeatures] = useState(true);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
   useEffect(() => {
     if (selectedSpace) {
       loadFeaturesConfig();
     }
   }, [selectedSpace]);
+
+  useEffect(() => {
+    if (user?.id) {
+      checkSuperAdmin(user.id).then(setIsSuperAdmin);
+    }
+  }, [user?.id]);
 
   const loadFeaturesConfig = async () => {
     try {
@@ -118,7 +127,8 @@ const MorePage = () => {
   };
 
   // 메뉴 아이템 컴포넌트
-  const MenuItem = ({ icon: Icon, label, onClick, variant = 'default' }) => {
+  const MenuItem = ({ icon, label, onClick, variant = 'default' }) => {
+    const Icon = icon;
     const colorClass = variant === 'danger' ? 'text-red-600 hover:bg-red-50 active:bg-red-100' :
                       variant === 'admin' ? 'text-purple-700 hover:bg-purple-50 active:bg-purple-100' :
                       'text-gray-700 hover:bg-blue-50 active:bg-blue-100';
@@ -169,13 +179,23 @@ const MorePage = () => {
               onClick={() => navigate('/space/manage')}
             />
           )}
+
+          {/* 슈퍼관리자 */}
+          {isSuperAdmin && (
+            <MenuItem
+              icon={Shield}
+              label="슈퍼관리자"
+              onClick={() => navigate('/super-admin')}
+              variant="admin"
+            />
+          )}
         </div>
 
         {/* 추가 기능 메뉴 (활성화된 기능만 표시) */}
         {!loadingFeatures && (() => {
           // 활성화된 기능을 순서대로 정렬
           const enabledFeatures = Object.entries(featuresConfig)
-            .filter(([_, config]) => config.enabled)
+            .filter(([, config]) => config.enabled)
             .sort((a, b) => {
               const orderA = a[1].order || 999;
               const orderB = b[1].order || 999;

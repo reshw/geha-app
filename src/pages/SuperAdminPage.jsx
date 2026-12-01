@@ -4,18 +4,13 @@ import useStore from '../store/useStore';
 import spaceSettingsService from '../services/spaceSettingsService';
 import spaceService from '../services/spaceService';
 import adminSettingsService from '../services/adminSettingsService';
-import { ArrowLeft, CheckCircle, XCircle, Clock, Shield, AlertTriangle, List, Trash2, Home, Mail, Save } from 'lucide-react';
-
-// 슈퍼 어드민 사용자 ID 목록
-const SUPER_ADMIN_IDS = [
-  '3828221463', // 양석환
-  // 필요시 추가
-];
+import { checkSuperAdmin, generateDemoData, clearDemoData } from '../services/demoDataService';
+import { ArrowLeft, CheckCircle, XCircle, Clock, Shield, AlertTriangle, List, Trash2, Home, Mail, Save, Database } from 'lucide-react';
 
 export default function SuperAdminPage() {
   const navigate = useNavigate();
   const { user } = useStore();
-  const [activeTab, setActiveTab] = useState('alimtalk-pending'); // 'alimtalk-pending' | 'alimtalk-active' | 'space-pending'
+  const [activeTab, setActiveTab] = useState('alimtalk-pending'); // 'alimtalk-pending' | 'alimtalk-active' | 'space-pending' | 'demo'
   const [requests, setRequests] = useState([]);
   const [activeSpaces, setActiveSpaces] = useState([]);
   const [spaceRequests, setSpaceRequests] = useState([]);
@@ -24,6 +19,11 @@ export default function SuperAdminPage() {
   const [adminEmail, setAdminEmail] = useState('');
   const [spaceCreationNotifications, setSpaceCreationNotifications] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [demoGenerating, setDemoGenerating] = useState(false);
+  const [demoClearing, setDemoClearing] = useState(false);
+  const [demoResult, setDemoResult] = useState(null);
+  const [demoYear, setDemoYear] = useState(new Date().getFullYear());
+  const [demoMonth, setDemoMonth] = useState(new Date().getMonth() + 1);
 
   // 슈퍼 어드민 권한 체크
   useEffect(() => {
@@ -33,13 +33,14 @@ export default function SuperAdminPage() {
       return;
     }
 
-    if (!SUPER_ADMIN_IDS.includes(user.id)) {
-      alert('슈퍼 관리자만 접근할 수 있습니다.');
-      navigate('/');
-      return;
-    }
-
-    loadData();
+    checkSuperAdmin(user.id).then(isSuperAdmin => {
+      if (!isSuperAdmin) {
+        alert('슈퍼 관리자만 접근할 수 있습니다.');
+        navigate('/');
+        return;
+      }
+      loadData();
+    });
   }, [user, navigate]);
 
   const loadData = async () => {
@@ -299,7 +300,7 @@ export default function SuperAdminPage() {
 
       {/* 탭 메뉴 */}
       <div className="max-w-4xl mx-auto px-4 py-6">
-        <div className="grid grid-cols-3 gap-2 mb-6">
+        <div className="grid grid-cols-4 gap-2 mb-6">
           <button
             onClick={() => setActiveTab('alimtalk-pending')}
             className={`py-3 px-3 rounded-lg font-medium transition-all ${
@@ -354,6 +355,20 @@ export default function SuperAdminPage() {
                   {spaceRequests.length}
                 </span>
               )}
+            </div>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('demo')}
+            className={`py-3 px-3 rounded-lg font-medium transition-all ${
+              activeTab === 'demo'
+                ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg'
+                : 'bg-slate-800/50 text-slate-400 hover:bg-slate-700/50'
+            }`}
+          >
+            <div className="flex flex-col items-center gap-1">
+              <Database className="w-5 h-5" />
+              <span className="text-xs">더미데이터</span>
             </div>
           </button>
         </div>
@@ -589,6 +604,109 @@ export default function SuperAdminPage() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* 더미데이터 탭 */}
+        {activeTab === 'demo' && (
+          <div className="space-y-4">
+            <div className="bg-gradient-to-br from-slate-800/80 to-slate-700/50 backdrop-blur-sm border border-slate-600/30 rounded-xl p-6 shadow-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <Database className="w-5 h-5 text-orange-400" />
+                <h2 className="text-lg font-bold text-white">DEMO01 더미데이터</h2>
+              </div>
+              <p className="text-sm text-slate-400 mb-4">
+                테스트 유저 10명 + 선택한 월의 주말 예약을 DEMO01에 생성합니다.
+              </p>
+
+              {/* 연월 선택 */}
+              <div className="flex items-center gap-2 mb-6">
+                <select
+                  value={demoYear}
+                  onChange={e => setDemoYear(Number(e.target.value))}
+                  className="flex-1 px-3 py-2 bg-slate-900/50 border border-slate-600/30 rounded-lg text-white focus:outline-none focus:border-orange-500"
+                >
+                  {[2025, 2026, 2027].map(y => (
+                    <option key={y} value={y}>{y}년</option>
+                  ))}
+                </select>
+                <select
+                  value={demoMonth}
+                  onChange={e => setDemoMonth(Number(e.target.value))}
+                  className="flex-1 px-3 py-2 bg-slate-900/50 border border-slate-600/30 rounded-lg text-white focus:outline-none focus:border-orange-500"
+                >
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map(mo => (
+                    <option key={mo} value={mo}>{mo}월</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-3">
+                <button
+                  onClick={async () => {
+                    if (!window.confirm(`DEMO01에 ${demoYear}년 ${demoMonth}월 더미데이터를 생성하시겠습니까?`)) return;
+                    try {
+                      setDemoGenerating(true);
+                      setDemoResult(null);
+                      const baseDate = new Date(demoYear, demoMonth - 1, 1);
+                      const result = await generateDemoData(undefined, baseDate);
+                      setDemoResult({ type: 'success', message: `완료: 유저 ${result.users}명, 예약 ${result.reservations}건 생성` });
+                    } catch (e) {
+                      setDemoResult({ type: 'error', message: `실패: ${e.message}` });
+                    } finally {
+                      setDemoGenerating(false);
+                    }
+                  }}
+                  disabled={demoGenerating || demoClearing}
+                  className="w-full px-4 py-3 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white rounded-lg font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  <Database className="w-4 h-4" />
+                  {demoGenerating ? '생성 중...' : '더미데이터 생성'}
+                </button>
+
+                <button
+                  onClick={async () => {
+                    if (!window.confirm('DEMO01의 테스트 데이터를 모두 삭제하시겠습니까?')) return;
+                    try {
+                      setDemoClearing(true);
+                      setDemoResult(null);
+                      await clearDemoData();
+                      setDemoResult({ type: 'success', message: '더미데이터 삭제 완료' });
+                    } catch (e) {
+                      setDemoResult({ type: 'error', message: `실패: ${e.message}` });
+                    } finally {
+                      setDemoClearing(false);
+                    }
+                  }}
+                  disabled={demoGenerating || demoClearing}
+                  className="w-full px-4 py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-lg font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {demoClearing ? '삭제 중...' : '더미데이터 초기화'}
+                </button>
+              </div>
+
+              {demoResult && (
+                <div className={`mt-4 p-3 rounded-lg text-sm font-medium ${
+                  demoResult.type === 'success'
+                    ? 'bg-green-500/20 text-green-300 border border-green-500/30'
+                    : 'bg-red-500/20 text-red-300 border border-red-500/30'
+                }`}>
+                  {demoResult.message}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+                <div className="text-sm text-yellow-200/80 space-y-1">
+                  <p>• 생성되는 유저 ID: t000000001 ~ t000000010</p>
+                  <p>• 기존 데이터가 있으면 덮어씌워집니다.</p>
+                  <p>• 초기화는 데모 유저와 그 예약·멤버 정보를 삭제합니다.</p>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
