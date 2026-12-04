@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ChevronDown, Plus, Check, X, Settings2, Share2, GripVertical, User, LogOut, FileText, Shield, UserCog, UserMinus, Wallet, ShieldCheck, List, Calendar,Mars, Venus, Trophy, PackageOpen, Sun, Moon, BeefOff } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -91,6 +91,38 @@ const NoSpaceNotice = ({ onJoinSpace }) => (
     </div>
   </div>
 );
+
+// 프로필 줄: 화면 폭에 들어가는 만큼만 보여주고, 넘친 인원 수를 오른쪽 버튼에 넘긴다
+const AVATAR_SIZE = 36; // w-9
+const AVATAR_GAP = 6; // gap-1.5
+
+const FitAvatarRow = ({ items, renderItem, renderMore, emptyText }) => {
+  const rowRef = useRef(null);
+  const [capacity, setCapacity] = useState(0);
+
+  useLayoutEffect(() => {
+    // 접힌 카드는 폭이 0이고, 펼치면 ResizeObserver 가 다시 계산한다
+    const measure = () => {
+      const width = rowRef.current?.clientWidth || 0;
+      setCapacity(Math.floor((width + AVATAR_GAP) / (AVATAR_SIZE + AVATAR_GAP)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(rowRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <div ref={rowRef} className="flex-1 min-w-0 min-h-9 flex items-center gap-1.5">
+        {items.length > 0
+          ? items.slice(0, capacity).map(renderItem)
+          : <span className="text-gray-400 text-sm">{emptyText}</span>}
+      </div>
+      {renderMore(Math.max(0, items.length - capacity))}
+    </div>
+  );
+};
 
 const WeeklyList = () => {
   const navigate = useNavigate();
@@ -576,7 +608,7 @@ const WeeklyList = () => {
                                   <img
                                     src={profile.profileImage}
                                     alt={reservation.name}
-                                    className={`w-11 h-11 rounded-full object-cover ring-2 ${ringColor} ${isMine ? 'cursor-pointer' : ''}`}
+                                    className={`w-9 h-9 rounded-full object-cover ring-2 ${ringColor} ${isMine ? 'cursor-pointer' : ''}`}
                                     onClick={() => {
                                       if (!isMine) return;
                                       setSelectedReservationForManage(reservation);
@@ -594,7 +626,7 @@ const WeeklyList = () => {
                               ) : (
                                 <div className="relative">
                                   <div
-                                    className={`w-11 h-11 rounded-full flex items-center justify-center text-white font-bold ring-2 ${ringColor} ${bgColor} ${isMine ? 'cursor-pointer' : ''}`}
+                                    className={`w-9 h-9 rounded-full flex items-center justify-center text-white font-bold ring-2 ${ringColor} ${bgColor} ${isMine ? 'cursor-pointer' : ''}`}
                                     onClick={() => {
                                       if (!isMine) return;
                                       setSelectedReservationForManage(reservation);
@@ -639,7 +671,7 @@ const WeeklyList = () => {
                           setSelectedReservationsForDetail(allReservations);
                           setShowReservationDetailModal(true);
                         }}
-                        className="ml-auto shrink-0 h-11 pl-2 flex items-center text-xs font-medium text-gray-500 hover:text-gray-800"
+                        className="ml-auto shrink-0 h-9 pl-2 flex items-center text-xs font-medium text-gray-500 hover:text-gray-800"
                         aria-label="전체 예약자 보기"
                       >
                         전체
@@ -651,16 +683,18 @@ const WeeklyList = () => {
                   // 주주: 전체 예약 (프로필 사진 최대 5개 + 더보기)
                   allReservations.length > 0 ? (
                     <div className="pt-3">
-                      {/* 프로필 사진 가로 나열 (최대 5개, 내 프로필 우선) */}
-                      <div className="flex items-center gap-1.5">
-                        {/* 내 예약 우선 정렬, 당일치기 제외 */}
-                        {[...allReservations].filter(r => !r.isDayTrip && r.nights !== 0).sort((a, b) => {
+                      {/* 프로필 사진 가로 나열 (폭이 되는 만큼, 내 프로필 우선) */}
+                      <FitAvatarRow
+                        emptyText={`당일 ${allReservations.length}명`}
+                        // 내 예약 우선 정렬, 당일치기 제외
+                        items={[...allReservations].filter(r => !r.isDayTrip && r.nights !== 0).sort((a, b) => {
                           const aIsMine = String(a.userId) === String(user.id);
                           const bIsMine = String(b.userId) === String(user.id);
                           if (aIsMine && !bIsMine) return -1;
                           if (!aIsMine && bIsMine) return 1;
                           return 0;
-                        }).slice(0, 5).map((reservation) => {
+                        })}
+                        renderItem={(reservation) => {
                           const profile = profiles[reservation.userId];
                           const memberTypes = ['shareholder', 'manager', 'vice-manager'];
                           const isMember = memberTypes.includes(reservation.type);
@@ -675,7 +709,7 @@ const WeeklyList = () => {
                                   <img
                                     src={profile.profileImage}
                                     alt={reservation.name}
-                                    className={`w-11 h-11 rounded-full object-cover ring-2 ${ringColor} ${isMine ? 'cursor-pointer' : ''}`}
+                                    className={`w-9 h-9 rounded-full object-cover ring-2 ${ringColor} ${isMine ? 'cursor-pointer' : ''}`}
                                     onClick={() => {
                                       if (!isMine) return;
                                       setSelectedReservationForManage(reservation);
@@ -693,7 +727,7 @@ const WeeklyList = () => {
                               ) : (
                                 <div className="relative">
                                   <div
-                                    className={`w-11 h-11 rounded-full flex items-center justify-center text-white font-bold ring-2 ${ringColor} ${bgColor} ${isMine ? 'cursor-pointer' : ''}`}
+                                    className={`w-9 h-9 rounded-full flex items-center justify-center text-white font-bold ring-2 ${ringColor} ${bgColor} ${isMine ? 'cursor-pointer' : ''}`}
                                     onClick={() => {
                                       if (!isMine) return;
                                       setSelectedReservationForManage(reservation);
@@ -722,36 +756,22 @@ const WeeklyList = () => {
                               </div>
                             </div>
                           );
-                        })}
-
-                        {/* 당일 예약만 있는 날 */}
-                        {allReservations.every(r => r.isDayTrip || r.nights === 0) && (
-                          <span className="h-11 flex items-center text-gray-400 text-sm">
-                            당일 {allReservations.length}명
-                          </span>
+                        }}
+                        renderMore={(hidden) => (
+                          <button
+                            onClick={() => {
+                              setSelectedDateForDetail(date);
+                              setSelectedReservationsForDetail(allReservations);
+                              setShowReservationDetailModal(true);
+                            }}
+                            className="w-11 shrink-0 h-9 flex items-center justify-end text-xs font-medium text-gray-500 hover:text-gray-800"
+                            aria-label="전체 예약자 보기"
+                          >
+                            {hidden > 0 ? `+${hidden}` : '전체'}
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
                         )}
-
-                        {/* 전체 보기 (5명 넘으면 남은 인원 표시) */}
-                        {(() => {
-                          const regularCount = allReservations.filter(r => !r.isDayTrip && r.nights !== 0).length;
-                          const remainingRegular = Math.max(0, regularCount - 5);
-
-                          return (
-                            <button
-                              onClick={() => {
-                                setSelectedDateForDetail(date);
-                                setSelectedReservationsForDetail(allReservations);
-                                setShowReservationDetailModal(true);
-                              }}
-                              className="ml-auto shrink-0 h-11 pl-1 flex items-center text-xs font-medium text-gray-500 hover:text-gray-800"
-                              aria-label="전체 예약자 보기"
-                            >
-                              {remainingRegular > 0 ? `+${remainingRegular}` : '전체'}
-                              <ChevronRight className="w-4 h-4" />
-                            </button>
-                          );
-                        })()}
-                      </div>
+                      />
                     </div>
                   ) : (
                     <div className="py-4 text-center text-gray-400 text-sm">
