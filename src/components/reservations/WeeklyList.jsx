@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ChevronDown, Plus, Check, X, Settings2, Share2, GripVertical, User, LogOut, FileText, Shield, UserCog, UserMinus, Wallet, ShieldCheck, List, Calendar, Users, Mars, Venus, Trophy, PackageOpen, Sun, Moon, BeefOff } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, Plus, Check, X, Settings2, Share2, GripVertical, User, LogOut, FileText, Shield, UserCog, UserMinus, Wallet, ShieldCheck, List, Calendar,Mars, Venus, Trophy, PackageOpen, Sun, Moon, BeefOff } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useReservations } from '../../hooks/useReservations';
 import { useMonthlyReservations } from '../../hooks/useMonthlyReservations';
@@ -560,9 +560,9 @@ const WeeklyList = () => {
               <div className="px-4 pb-4 border-t bg-gray-50">
                 {isGuest ? (
                   // 게스트: 본인 프로필만 표시 + 전체 보기 버튼
-                  <div className="pt-3 space-y-2">
+                  <div className="pt-3 flex items-center gap-1.5">
                     {myReservations.length > 0 ? (
-                      <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         {myReservations.filter(r => !r.isDayTrip && r.nights !== 0).map((reservation) => {
                           const profile = profiles[reservation.userId];
                           const isMine = String(reservation.userId) === String(user.id);
@@ -576,7 +576,7 @@ const WeeklyList = () => {
                                   <img
                                     src={profile.profileImage}
                                     alt={reservation.name}
-                                    className={`w-12 h-12 rounded-full object-cover ring-2 ${ringColor} ${isMine ? 'cursor-pointer' : ''}`}
+                                    className={`w-11 h-11 rounded-full object-cover ring-2 ${ringColor} ${isMine ? 'cursor-pointer' : ''}`}
                                     onClick={() => {
                                       if (!isMine) return;
                                       setSelectedReservationForManage(reservation);
@@ -594,7 +594,7 @@ const WeeklyList = () => {
                               ) : (
                                 <div className="relative">
                                   <div
-                                    className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold ring-2 ${ringColor} ${bgColor} ${isMine ? 'cursor-pointer' : ''}`}
+                                    className={`w-11 h-11 rounded-full flex items-center justify-center text-white font-bold ring-2 ${ringColor} ${bgColor} ${isMine ? 'cursor-pointer' : ''}`}
                                     onClick={() => {
                                       if (!isMine) return;
                                       setSelectedReservationForManage(reservation);
@@ -626,36 +626,33 @@ const WeeklyList = () => {
                         })}
                       </div>
                     ) : (
-                      <div className="py-4 text-center text-gray-400 text-sm">
+                      <div className="text-gray-400 text-sm">
                         내 예약 없음
                       </div>
                     )}
 
-                    {/* 전체 예약자 보기 버튼 */}
-                    {allReservations.length > 0 && (() => {
-                      const regularCount = allReservations.filter(r => !r.isDayTrip && r.nights !== 0).length;
-                      const dayTripCount = allReservations.filter(r => r.isDayTrip || r.nights === 0).length;
-                      return (
-                        <button
-                          onClick={() => {
-                            setSelectedDateForDetail(date);
-                            setSelectedReservationsForDetail(allReservations);
-                            setShowReservationDetailModal(true);
-                          }}
-                          className="w-full py-1.5 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
-                        >
-                          <Users className="w-3.5 h-3.5" />
-                          전체보기 ({regularCount}{dayTripCount > 0 ? `+${dayTripCount}` : ''})
-                        </button>
-                      );
-                    })()}
+                    {/* 전체 예약자 보기 (줄 높이를 늘리지 않게 오른쪽 끝) */}
+                    {allReservations.length > 0 && (
+                      <button
+                        onClick={() => {
+                          setSelectedDateForDetail(date);
+                          setSelectedReservationsForDetail(allReservations);
+                          setShowReservationDetailModal(true);
+                        }}
+                        className="ml-auto shrink-0 h-11 pl-2 flex items-center text-xs font-medium text-gray-500 hover:text-gray-800"
+                        aria-label="전체 예약자 보기"
+                      >
+                        전체
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 ) : (
                   // 주주: 전체 예약 (프로필 사진 최대 5개 + 더보기)
                   allReservations.length > 0 ? (
-                    <div className="pt-3 space-y-2">
+                    <div className="pt-3">
                       {/* 프로필 사진 가로 나열 (최대 5개, 내 프로필 우선) */}
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         {/* 내 예약 우선 정렬, 당일치기 제외 */}
                         {[...allReservations].filter(r => !r.isDayTrip && r.nights !== 0).sort((a, b) => {
                           const aIsMine = String(a.userId) === String(user.id);
@@ -678,7 +675,7 @@ const WeeklyList = () => {
                                   <img
                                     src={profile.profileImage}
                                     alt={reservation.name}
-                                    className={`w-12 h-12 rounded-full object-cover ring-2 ${ringColor} ${isMine ? 'cursor-pointer' : ''}`}
+                                    className={`w-11 h-11 rounded-full object-cover ring-2 ${ringColor} ${isMine ? 'cursor-pointer' : ''}`}
                                     onClick={() => {
                                       if (!isMine) return;
                                       setSelectedReservationForManage(reservation);
@@ -696,7 +693,7 @@ const WeeklyList = () => {
                               ) : (
                                 <div className="relative">
                                   <div
-                                    className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold ring-2 ${ringColor} ${bgColor} ${isMine ? 'cursor-pointer' : ''}`}
+                                    className={`w-11 h-11 rounded-full flex items-center justify-center text-white font-bold ring-2 ${ringColor} ${bgColor} ${isMine ? 'cursor-pointer' : ''}`}
                                     onClick={() => {
                                       if (!isMine) return;
                                       setSelectedReservationForManage(reservation);
@@ -727,44 +724,34 @@ const WeeklyList = () => {
                           );
                         })}
 
-                        {/* 더보기 버튼 */}
-                        {(() => {
-                          const regularReservations = allReservations.filter(r => !r.isDayTrip && r.nights !== 0);
-                          const remainingRegular = Math.max(0, regularReservations.length - 5);
+                        {/* 당일 예약만 있는 날 */}
+                        {allReservations.every(r => r.isDayTrip || r.nights === 0) && (
+                          <span className="h-11 flex items-center text-gray-400 text-sm">
+                            당일 {allReservations.length}명
+                          </span>
+                        )}
 
-                          return remainingRegular > 0 ? (
+                        {/* 전체 보기 (5명 넘으면 남은 인원 표시) */}
+                        {(() => {
+                          const regularCount = allReservations.filter(r => !r.isDayTrip && r.nights !== 0).length;
+                          const remainingRegular = Math.max(0, regularCount - 5);
+
+                          return (
                             <button
                               onClick={() => {
                                 setSelectedDateForDetail(date);
                                 setSelectedReservationsForDetail(allReservations);
                                 setShowReservationDetailModal(true);
                               }}
-                              className="w-12 h-12 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-gray-700 font-bold text-sm transition-colors"
+                              className="ml-auto shrink-0 h-11 pl-1 flex items-center text-xs font-medium text-gray-500 hover:text-gray-800"
+                              aria-label="전체 예약자 보기"
                             >
-                              +{remainingRegular}
+                              {remainingRegular > 0 ? `+${remainingRegular}` : '전체'}
+                              <ChevronRight className="w-4 h-4" />
                             </button>
-                          ) : null;
+                          );
                         })()}
                       </div>
-
-                      {/* 전체 보기 버튼 (항상 표시) */}
-                      {(() => {
-                        const regularCount = allReservations.filter(r => !r.isDayTrip && r.nights !== 0).length;
-                        const dayTripCount = allReservations.filter(r => r.isDayTrip || r.nights === 0).length;
-                        return (
-                          <button
-                            onClick={() => {
-                              setSelectedDateForDetail(date);
-                              setSelectedReservationsForDetail(allReservations);
-                              setShowReservationDetailModal(true);
-                            }}
-                            className="w-full py-1.5 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
-                          >
-                            <Users className="w-3.5 h-3.5" />
-                            전체보기 ({regularCount}{dayTripCount > 0 ? `+${dayTripCount}` : ''})
-                          </button>
-                        );
-                      })()}
                     </div>
                   ) : (
                     <div className="py-4 text-center text-gray-400 text-sm">

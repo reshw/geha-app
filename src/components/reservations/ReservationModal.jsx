@@ -47,7 +47,12 @@ const ReservationModal = ({ isOpen, onClose, onConfirm, spaceId, existingReserva
     console.log('🔍 [ReservationModal] isGuest:', isGuest);
   }, [memberType, memberTypeLabel, isGuest]);
 
-  const weekDates = getWeekDates(currentWeekStart);
+  // 2주 표시: 금요일 입실 → 다음 주 퇴실처럼 주를 넘기는 예약을 한 화면에서 선택
+  const nextWeekStart = new Date(currentWeekStart);
+  nextWeekStart.setDate(nextWeekStart.getDate() + 7);
+  const visibleDates = [...getWeekDates(currentWeekStart), ...getWeekDates(nextWeekStart)];
+  const rangeStart = visibleDates[0];
+  const rangeEnd = visibleDates[visibleDates.length - 1];
 
   const prevWeek = () => {
     const newDate = new Date(currentWeekStart);
@@ -220,7 +225,7 @@ const ReservationModal = ({ isOpen, onClose, onConfirm, spaceId, existingReserva
             <ChevronLeft className="w-5 h-5 text-blue-600" />
           </button>
           <span className="font-semibold text-gray-700">
-            {currentWeekStart.getFullYear()}년 {currentWeekStart.getMonth() + 1}월 {Math.ceil(currentWeekStart.getDate() / 7)}주
+            {rangeStart.getFullYear()}년 {rangeStart.getMonth() + 1}/{rangeStart.getDate()} ~ {rangeEnd.getMonth() + 1}/{rangeEnd.getDate()}
           </span>
           <button onClick={nextWeek} className="p-2 hover:bg-gray-200 rounded-lg">
             <ChevronRight className="w-5 h-5 text-blue-600" />
@@ -240,7 +245,7 @@ const ReservationModal = ({ isOpen, onClose, onConfirm, spaceId, existingReserva
 
         {/* 날짜 그리드 */}
         <div className="grid grid-cols-7 gap-2">
-          {weekDates.map((date, index) => {
+          {visibleDates.map((date, index) => {
             const disabled = isDateDisabled(date);
             const selected = isDateSelected(date);
             const inRange = isDateInRange(date);
