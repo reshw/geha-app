@@ -92,29 +92,35 @@ const NoSpaceNotice = ({ onJoinSpace }) => (
   </div>
 );
 
-// 프로필 줄: 화면 폭에 들어가는 만큼만 보여주고, 넘친 인원 수를 오른쪽 버튼에 넘긴다
+// 프로필 줄: 한 줄이 넘으면 겹쳐서 보여주고, 그래도 넘친 인원 수는 오른쪽 버튼에 넘긴다
 const AVATAR_SIZE = 36; // w-9
 const AVATAR_GAP = 6; // gap-1.5
+const AVATAR_OVERLAP = 12; // -space-x-3
 
 const FitAvatarRow = ({ items, renderItem, renderMore, emptyText }) => {
   const rowRef = useRef(null);
-  const [capacity, setCapacity] = useState(0);
+  const [width, setWidth] = useState(0);
 
   useLayoutEffect(() => {
     // 접힌 카드는 폭이 0이고, 펼치면 ResizeObserver 가 다시 계산한다
-    const measure = () => {
-      const width = rowRef.current?.clientWidth || 0;
-      setCapacity(Math.floor((width + AVATAR_GAP) / (AVATAR_SIZE + AVATAR_GAP)));
-    };
+    const measure = () => setWidth(rowRef.current?.clientWidth || 0);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(rowRef.current);
     return () => observer.disconnect();
   }, []);
 
+  // 간격을 두고 다 들어가면 그대로, 아니면 겹친다
+  const spacedCapacity = Math.floor((width + AVATAR_GAP) / (AVATAR_SIZE + AVATAR_GAP));
+  const overlap = items.length > spacedCapacity;
+  const step = AVATAR_SIZE - AVATAR_OVERLAP;
+  const capacity = !overlap
+    ? items.length
+    : Math.max(0, Math.floor((width - AVATAR_SIZE) / step) + 1);
+
   return (
     <div className="flex items-center gap-1.5">
-      <div ref={rowRef} className="flex-1 min-w-0 min-h-9 flex items-center gap-1.5">
+      <div ref={rowRef} className={`flex-1 min-w-0 min-h-9 flex items-center ${overlap ? '-space-x-3' : 'gap-1.5'}`}>
         {items.length > 0
           ? items.slice(0, capacity).map(renderItem)
           : <span className="text-gray-400 text-sm">{emptyText}</span>}
