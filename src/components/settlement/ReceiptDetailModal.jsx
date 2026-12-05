@@ -94,6 +94,18 @@ const ReceiptDetailModal = ({ receipt, isOpen, onClose, onEdit, onDelete, canEdi
                   <span className="text-gray-600">제출 시간</span>
                   <span className="font-medium text-gray-900">{formatDateTime(receipt.createdAt)}</span>
                 </div>
+                {receipt.store && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">사용처</span>
+                    <span className="font-medium text-gray-900">{receipt.store}</span>
+                  </div>
+                )}
+                {receipt.evidence && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">등록 방식</span>
+                    <span className="font-medium text-green-700">AI 등록 · 사진 대조 확인됨</span>
+                  </div>
+                )}
                 {receipt.memo && (
                   <div className="pt-2 border-t border-gray-100">
                     <span className="text-gray-600">메모</span>
@@ -103,6 +115,34 @@ const ReceiptDetailModal = ({ receipt, isOpen, onClose, onEdit, onDelete, canEdi
               </div>
             </div>
 
+            {/* 영수증 품목 줄 (AI 등록 영수증) */}
+            {Array.isArray(receipt.lineItems) && receipt.lineItems.length > 0 && (
+              <div className="bg-white rounded-xl border border-gray-200 p-4">
+                <h3 className="font-bold text-gray-900 mb-3">영수증 품목 ({receipt.lineItems.length}줄)</h3>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-gray-500 border-b border-gray-200">
+                      <th className="text-left font-medium py-1">품목</th>
+                      <th className="text-right font-medium py-1">수량</th>
+                      <th className="text-right font-medium py-1">금액</th>
+                      <th className="text-right font-medium py-1 pl-2">묶음</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {receipt.lineItems.map((line, index) => (
+                      <tr key={index} className="border-b border-gray-100 last:border-0">
+                        <td className="py-1.5 text-gray-900">{line.name}</td>
+                        <td className="py-1.5 text-right text-gray-600">{line.quantity ?? ''}</td>
+                        <td className={`py-1.5 text-right ${line.amount < 0 ? 'text-red-600' : 'text-gray-900'}`}>{formatCurrency(line.amount, currency)}</td>
+                        <td className="py-1.5 text-right text-gray-500 pl-2">{(line.group ?? 0) + 1}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="text-xs text-gray-500 mt-2">묶음 번호는 아래 항목 상세의 순서입니다. 분담자가 같은 품목끼리 묶여 있습니다.</p>
+              </div>
+            )}
+
             {/* 항목별 상세 */}
             <div className="bg-white rounded-xl border border-gray-200 p-4">
               <h3 className="font-bold text-gray-900 mb-3">항목 상세</h3>
@@ -111,7 +151,9 @@ const ReceiptDetailModal = ({ receipt, isOpen, onClose, onEdit, onDelete, canEdi
                   <div key={index} className="bg-gray-50 rounded-lg p-3">
                     <div className="flex justify-between items-start mb-2">
                       <div className="flex-1">
-                        <p className="font-medium text-gray-900">{item.itemName}</p>
+                        <p className="font-medium text-gray-900">
+                          {Array.isArray(receipt.lineItems) && `${index + 1}. `}{item.itemName}
+                        </p>
                         <p className="text-sm text-gray-600 mt-1">
                           {formatCurrency(item.amount, currency)} ÷ {item.splitAmong?.length || 0}명
                           = <span className="font-semibold text-blue-600">{formatCurrency(item.perPerson, currency)}</span>/인

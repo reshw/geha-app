@@ -5,6 +5,12 @@
   "outputDirectory": "dist",
   "regions": ["icn1"],
   "rewrites": [
+    { "source": "/mcp", "destination": "/api/mcp?__p=/mcp" },
+    { "source": "/mcp/:key", "destination": "/api/mcp?__p=/mcp/:key" },
+    { "source": "/mcp-key", "destination": "/api/mcp?__p=/mcp-key" },
+    { "source": "/mcp-key/:action", "destination": "/api/mcp?__p=/mcp-key/:action" },
+    { "source": "/r/:draft", "destination": "/api/mcp?__p=/r/:draft" },
+    { "source": "/r/:draft/evidence", "destination": "/api/mcp?__p=/r/:draft/evidence" },
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
@@ -15,6 +21,9 @@
       "maxDuration": 60
     },
     "api/send-pending-expense-reminder.js": {
+      "maxDuration": 60
+    },
+    "api/mcp.js": {
       "maxDuration": 60
     },
     "api/send-email.js": {
