@@ -6,7 +6,8 @@ import {
   Share2,
   LogOut,
   ChevronRight,
-  Shield
+  Shield,
+  Bot
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import useStore from '../store/useStore';
@@ -63,18 +64,26 @@ const MorePage = () => {
       return;
     }
 
-    const inviteLink = `${window.location.origin}/join/${spaceId}`;
+    await copyText(`${window.location.origin}/join/${spaceId}`, '초대 링크가 복사되었습니다!');
+  };
 
+  // AI 앱(Claude·ChatGPT) 커스텀 커넥터에 넣을 주소 — 영수증 사진으로 정산 등록 (docs/MCP_RECEIPT_SETUP.md)
+  const handleCopyMcpUrl = () => copyText(
+    `${window.location.origin}/mcp/${encodeURIComponent(user.id)}`,
+    'AI 연결 주소가 복사되었습니다.\n\nClaude·ChatGPT 설정 → 커넥터(앱) → 커스텀 커넥터 추가 → URL 에 붙여넣으세요.'
+  );
+
+  const copyText = async (text, doneMessage) => {
     // 모바일 대응: textarea를 사용한 복사
     try {
       if (navigator.clipboard && window.isSecureContext) {
         // 최신 브라우저
-        await navigator.clipboard.writeText(inviteLink);
-        alert('초대 링크가 복사되었습니다!');
+        await navigator.clipboard.writeText(text);
+        alert(doneMessage);
       } else {
         // 구형 브라우저/모바일 대응
         const textArea = document.createElement('textarea');
-        textArea.value = inviteLink;
+        textArea.value = text;
         textArea.style.position = 'fixed';
         textArea.style.left = '-999999px';
         textArea.style.top = '-999999px';
@@ -83,13 +92,13 @@ const MorePage = () => {
         textArea.select();
         document.execCommand('copy');
         textArea.remove();
-        alert('초대 링크가 복사되었습니다!');
+        alert(doneMessage);
       }
     } catch (err) {
       console.error('복사 실패:', err);
       // 복사 실패 시 링크 직접 표시
       setTimeout(() => {
-        alert(`이 링크를 복사하세요:\n${inviteLink}`);
+        alert(`이 주소를 복사하세요:\n${text}`);
       }, 100);
     }
   };
@@ -169,6 +178,12 @@ const MorePage = () => {
             icon={Share2}
             label="초대 코드 공유"
             onClick={handleShare}
+          />
+
+          <MenuItem
+            icon={Bot}
+            label="AI 연결 주소 복사 (영수증 등록)"
+            onClick={handleCopyMcpUrl}
           />
 
           {/* 스페이스 관리 (vice-manager, manager만) */}

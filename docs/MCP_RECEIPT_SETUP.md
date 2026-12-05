@@ -5,8 +5,9 @@ Claude·ChatGPT 같은 AI 앱에 영수증 사진을 올리고 "정산 올려줘
 
 ## 흐름
 
-1. 멤버가 `https://<도메인>/mcp-key` 에서 카카오로 로그인 → **개인 연결 주소**(`https://<도메인>/mcp/lk_…`)를 받는다.
-2. AI 앱 커스텀 커넥터에 그 주소를 넣는다 (한 번만).
+1. 멤버가 앱 **더보기 → AI 연결 주소 복사** 로 `https://<도메인>/mcp/<내 사용자ID>` 를 복사한다.
+2. AI 앱 커스텀 커넥터에 그 주소를 넣는다 (한 번만). 주소의 ID 는 "누가 올렸나" 표시용일 뿐 인증이 아니다 —
+   등록 여부는 아래 서버 대조가 정한다.
 3. 채팅에 영수증 사진 + "철수·영희랑 나눠" → AI 가 품목 줄을 모두 읽어 도구를 부른다.
 4. 서버 검사: **품목 합계 = 영수증 합계**, 단가×수량 = 금액. 틀리면 거부하고 AI 가 다시 읽는다.
 5. 통과하면 **초안**만 생기고 업로드 링크(`/r/<초안>`)를 돌려준다. 아직 정산에 안 들어간다.
@@ -21,24 +22,17 @@ Claude·ChatGPT 같은 AI 앱에 영수증 사진을 올리고 "정산 올려줘
 
 | 변수 | 필수 | 설명 |
 |---|---|---|
-| `MCP_AUTH_SECRET` | ✅ 새로 | 32자 이상 임의 문자열. 업로드 링크·로그인 state 서명용. `openssl rand -base64 48` |
 | `OPENAI_API_KEY` | ✅ 확인 | 사진 판독에 사용. **로컬 `.env` 의 키는 만료됨** — Vercel 쪽 키가 유효한지 확인 |
 | `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | 기존 | 자동 마감 함수와 같은 값 |
 | `VITE_CLOUDINARY_CLOUD_NAME` / `VITE_CLOUDINARY_UPLOAD_PRESET` | 기존 | 업로드 페이지가 앱과 같은 unsigned preset 사용 |
-| `VITE_KAKAO_REST_API_KEY` | 기존 | 카카오 로그인 (`KAKAO_REST_API_KEY` 가 있으면 그걸 우선) |
-| `APP_BASE_URL` 또는 `MCP_PUBLIC_ORIGIN` | 권장 | 예: `https://base.scnd.kr`. 없으면 요청 Host 사용 |
-| `KAKAO_CLIENT_SECRET` | 선택 | 카카오 콘솔에서 Client Secret 을 켰을 때만 |
+| `APP_BASE_URL` 또는 `MCP_PUBLIC_ORIGIN` | 선택 | 예: `https://base.scnd.kr`. 없으면 요청 Host 사용 |
 | `MCP_VERIFY_MODEL` | 선택 | 판독 모델. 기본 `gpt-4o-mini` |
-
-### 2. 카카오 개발자 콘솔
-
-카카오 로그인 → Redirect URI 에 추가: `https://<도메인>/mcp-key/callback`
 
 ## 사용자 안내 (연결)
 
 - **Claude**: claude.ai 웹 → 설정 → 커넥터 → 커스텀 커넥터 추가 → URL 에 연결 주소. 휴대폰 앱에서도 바로 동작.
 - **ChatGPT**: chatgpt.com 웹 → 설정 → 앱 → 개발자 모드 → 만들기 → URL, 인증 "없음". 유료 플랜 필요.
-- 주소를 잃어버리면 `/mcp-key` 에서 재발급(이전 주소는 끊김). 연결 끊기도 같은 페이지.
+- 주소는 앱 더보기 화면에서 언제든 다시 복사할 수 있다.
 
 ## 도구
 
@@ -62,15 +56,16 @@ Claude·ChatGPT 같은 AI 앱에 영수증 사진을 올리고 "정산 올려줘
 
 공금(`spaces/{id}/Expense/{id}`)에도 `store`, `receiptTotal`, `source`, `evidence` 추가.
 
-새 컬렉션: `mcpKeys`(키 해시 → userId), `mcpDrafts`(초안, 24시간), `mcpEvidence`(사용된 사진 해시). `users/{id}.mcpKeyHash`.
+새 컬렉션: `mcpDrafts`(초안, 24시간), `mcpEvidence`(사용된 사진 해시).
 
 ## 코드
 
-- `api/mcp.js` — 함수 1개가 `/mcp`, `/mcp-key`, `/r/*` 를 모두 처리 (Hobby 함수 수 제한 대비). 경로는 `vercel.json` rewrites.
-- `lib/mcp/` — `tools.js`(도구), `settlement.js`·`expense.js`(앱 서비스 로직을 Admin SDK·KST 기준으로 옮김), `drafts.js`(초안→대조→확정), `verify.js`(사진 판독), `keys.js`(연결 주소), `uploadPage.js`.
+- `api/mcp.js` — 함수 1개가 `/mcp/<ID>`, `/r/*` 를 모두 처리 (Hobby 함수 수 제한 대비). 경로는 `vercel.json` rewrites.
+- `lib/mcp/` — `tools.js`(도구), `settlement.js`·`expense.js`(앱 서비스 로직을 Admin SDK·KST 기준으로 옮김), `drafts.js`(초안→대조→확정), `verify.js`(사진 판독), `uploadPage.js`.
 - 프로토콜: Streamable HTTP, 상태 없음(JSON 응답, GET/DELETE 는 405), 공식 SDK `@modelcontextprotocol/sdk` 1.32 (프로토콜 2025-11-25).
 
 ## 주의
 
-- 개인 키가 URL 에 들어 있어 Vercel 요청 로그에 남는다. 소규모 내부용이라 허용.
+- 접수 단계엔 인증이 없다 (남의 ID 주소로도 초안은 만들 수 있음). 우리끼리 쓰는 앱이라 의도한 것 —
+  등록은 사진 대조·합계·중복 검사를 통과해야만 되고, 공금은 매니저 승인을 또 거친다.
 - 정산 로직을 앱(`src/services/settlementService.js`)과 서버(`lib/mcp/settlement.js`) 두 곳에 두고 있다. 1/n 계산·주차·마감 규칙을 바꾸면 둘 다 고칠 것.

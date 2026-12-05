@@ -6,9 +6,7 @@
   "regions": ["icn1"],
   "rewrites": [
     { "source": "/mcp", "destination": "/api/mcp?__p=/mcp" },
-    { "source": "/mcp/:key", "destination": "/api/mcp?__p=/mcp/:key" },
-    { "source": "/mcp-key", "destination": "/api/mcp?__p=/mcp-key" },
-    { "source": "/mcp-key/:action", "destination": "/api/mcp?__p=/mcp-key/:action" },
+    { "source": "/mcp/:user", "destination": "/api/mcp?__p=/mcp/:user" },
     { "source": "/r/:draft", "destination": "/api/mcp?__p=/r/:draft" },
     { "source": "/r/:draft/evidence", "destination": "/api/mcp?__p=/r/:draft/evidence" },
     {
