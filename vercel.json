@@ -26,6 +26,9 @@
     },
     "api/send-email.js": {
       "maxDuration": 30
+    },
+    "api/partner/occupancy.js": {
+      "maxDuration": 30
     }
   }
 }
