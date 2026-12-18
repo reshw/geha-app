@@ -45,15 +45,22 @@ const handler = async (event) => {
     const cc = data.recipients?.cc || [];
 
     // 이메일 발송
+    // 보내는 주소: Resend 에 등록(인증)된 도메인이어야 한다. 환경변수 MAIL_FROM 으로 바꿀 수 있다.
     const result = await resend.emails.send({
-      from: '게스트라운지 <noreply@lunagarden.co.kr>',
+      from: process.env.MAIL_FROM || '게스트라운지 <noreply@scnd.kr>',
       to: to,
       cc: cc.length > 0 ? cc : undefined,
       subject: emailContent.subject,
       html: emailContent.html
     });
 
-    console.log('Email sent:', result);
+    // Resend 6.x 는 실패해도 throw 하지 않고 { data, error } 로 돌려준다.
+    // 확인하지 않으면 발송이 거부돼도 "성공"으로 응답해 실패를 모르고 지나간다.
+    if (result.error) {
+      throw new Error(`Resend 발송 거부: ${result.error.message || result.error.name}`);
+    }
+
+    console.log('Email sent:', result.data);
 
     return {
       statusCode: 200,
@@ -63,7 +70,7 @@ const handler = async (event) => {
         email: {
           success: true,
           message: '이메일이 발송되었습니다.',
-          id: result.id
+          id: result.data?.id
         }
       })
     };
