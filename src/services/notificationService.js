@@ -6,6 +6,7 @@
 
 import spaceSettingsService from './spaceSettingsService';
 import { buildEntryGuide, isCompatibleWithLegacyTemplate } from '../utils/entryGuide';
+import { formatDate as formatKstDate } from '../utils/dateUtils';
 
 const NOTIFICATION_API_URL = '/api/send-notification';
 
@@ -380,20 +381,17 @@ export async function sendSettlementComplete(settlementData, options = {}) {
 }
 
 /**
- * 날짜 포맷팅 (YYYY-MM-DD)
+ * 날짜 포맷팅 (YYYY-MM-DD, 한국 시간 기준)
+ * toISOString() 은 UTC 라서 한국 0시가 전날로 찍힌다.
  */
 function formatDate(date) {
-  if (date instanceof Date) {
-    return date.toISOString().split('T')[0];
-  }
-  
-  if (typeof date === 'string') {
-    return date.split('T')[0];
+  if (date instanceof Date || typeof date === 'string') {
+    return formatKstDate(date);
   }
 
   if (date?.toDate) {
     // Firestore Timestamp
-    return date.toDate().toISOString().split('T')[0];
+    return formatKstDate(date.toDate());
   }
 
   throw new Error('올바르지 않은 날짜 형식입니다.');
