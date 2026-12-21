@@ -16,9 +16,12 @@ const ExpenseDetailModal = ({ expense, selectedSpace, onClose, onApprove, onReje
     return amount.toLocaleString('ko-KR') + '원';
   };
   
+  // Firestore Timestamp 는 new Date() 에 그대로 넣으면 Invalid Date 가 된다 (게스트 입금의 guestInfo 입·퇴실일)
+  const toDateValue = (v) => (v?.toDate ? v.toDate() : v?.seconds != null ? new Date(v.seconds * 1000) : new Date(v));
+
   const formatDate = (date) => {
     if (!date) return '-';
-    return new Date(date).toLocaleDateString('ko-KR', {
+    return toDateValue(date).toLocaleDateString('ko-KR', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -27,7 +30,7 @@ const ExpenseDetailModal = ({ expense, selectedSpace, onClose, onApprove, onReje
   
   const formatDateTime = (date) => {
     if (!date) return '-';
-    return new Date(date).toLocaleDateString('ko-KR', {
+    return toDateValue(date).toLocaleDateString('ko-KR', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
