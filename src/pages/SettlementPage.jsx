@@ -1,6 +1,6 @@
 // src/pages/SettlementPage.jsx
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Receipt, Plus, TrendingUp, TrendingDown, Users, Calendar, User, CheckCircle, Table, LayoutGrid, ChevronLeft, ChevronRight, List } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import useStore from '../store/useStore';
@@ -32,7 +32,17 @@ const SettlementPage = () => {
   const currency = selectedSpace?.currency || 'KRW';
 
   // 현재 보고 있는 주차의 시작일
+  // 알림톡 "내역 확인하기" 링크: /settlement?week=2026-W51 → 그 주차를 바로 연다 (ISO 주차: 목요일이 속한 해)
+  const [searchParams] = useSearchParams();
   const [selectedWeekStart, setSelectedWeekStart] = useState(() => {
+    const m = /^(\d{4})-W(\d{2})$/.exec(searchParams.get('week') || '');
+    if (m) {
+      const jan4 = new Date(Number(m[1]), 0, 4);
+      const monday = new Date(jan4);
+      monday.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7) + (Number(m[2]) - 1) * 7);
+      monday.setHours(0, 0, 0, 0);
+      if (getWeekId(monday) === m[0]) return monday;
+    }
     const today = new Date();
     const { weekStart } = getWeekRange(today);
     return weekStart;
