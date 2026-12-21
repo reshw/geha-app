@@ -5,6 +5,7 @@ import { Receipt, Plus, TrendingUp, TrendingDown, Users, Calendar, User, CheckCi
 import { useAuth } from '../hooks/useAuth';
 import useStore from '../store/useStore';
 import settlementService, { getWeekId, getWeekRange } from '../services/settlementService';
+import receiptScanService from '../services/receiptScanService';
 import authService from '../services/authService';
 import LoginOverlay from '../components/auth/LoginOverlay';
 import ReceiptDetailModal from '../components/settlement/ReceiptDetailModal';
@@ -17,6 +18,17 @@ const SettlementPage = () => {
   const navigate = useNavigate();
   const { user, isLoggedIn } = useAuth();
   const { selectedSpace } = useStore();
+
+  // 사진만 올려두고 마무리를 기다리는 영수증 수 (접수 대기)
+  const [pendingDrafts, setPendingDrafts] = useState(0);
+  useEffect(() => {
+    if (!user?.id || !selectedSpace?.id) return;
+    let cancelled = false;
+    receiptScanService.list(user.id, selectedSpace.id)
+      .then((r) => { if (!cancelled) setPendingDrafts(r.drafts.length); })
+      .catch(() => { if (!cancelled) setPendingDrafts(0); });
+    return () => { cancelled = true; };
+  }, [user?.id, selectedSpace?.id]);
   const currency = selectedSpace?.currency || 'KRW';
 
   // 현재 보고 있는 주차의 시작일
@@ -1017,7 +1029,7 @@ const SettlementPage = () => {
                     <>
                       <p className="text-sm text-gray-500 mb-6">첫 영수증을 제출해보세요!</p>
                       <button
-                        onClick={() => navigate('/settlement/submit')}
+                        onClick={() => navigate('/settlement/new')}
                         className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-700 transition-colors"
                       >
                         <Plus className="w-5 h-5" />
@@ -1208,12 +1220,15 @@ const SettlementPage = () => {
       {/* 플로팅 영수증 제출 버튼 */}
       {(!settlement || settlement.status !== 'settled') && (
         <button
-          onClick={() => navigate('/settlement/submit')}
+          onClick={() => navigate('/settlement/new')}
           className="fixed right-4 bottom-32 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg px-4 py-3 flex items-center gap-2 transition-all active:scale-95 z-[9998]"
           data-tour="submit-receipt-button"
         >
           <Plus size={20} />
           <span className="font-semibold text-sm">영수증 제출</span>
+          {pendingDrafts > 0 && (
+            <span className="ml-1 bg-white text-blue-600 rounded-full px-2 py-0.5 text-xs font-bold">대기 {pendingDrafts}</span>
+          )}
         </button>
       )}
 
@@ -1227,7 +1242,7 @@ const SettlementPage = () => {
         }}
         onEdit={handleReceiptEdit}
         onDelete={handleReceiptDelete}
-        canEdit={selectedReceipt?.submittedBy === user?.id}
+        canEdit={selectedReceipt?.submittedBy === user?.id || selectedReceipt?.paidBy === user?.id}
         members={members}
         userProfiles={userProfiles}
         currency={currency}

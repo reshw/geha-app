@@ -5,10 +5,12 @@
 //                               등록은 서버가 사진을 대조해 확정할 때만 일어난다.
 //   GET  /r/<초안>              증빙 사진 업로드 페이지
 //   POST /r/<초안>/evidence     사진 대조 후 확정
+//   POST /api/receipt           앱 영수증 접수 (사진 판독·접수 대기·확정) — lib/receipt
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { createMcpServer } from '../lib/mcp/tools.js';
 import { getUser } from '../lib/mcp/spaces.js';
 import { uploadPage, evidenceEndpoint } from '../lib/mcp/uploadPage.js';
+import { receiptEndpoint } from '../lib/receipt/endpoint.js';
 import { sendJson, readBody, publicOrigin, CORS_HEADERS } from '../lib/mcp/http.js';
 
 async function mcpEndpoint(req, res, { origin, userId }) {
@@ -56,6 +58,7 @@ export default async function handler(req, res) {
   try {
     let m;
     if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return await mcpEndpoint(req, res, { origin, userId: m[1] ? decodeURIComponent(m[1]) : null });
+    if (path === '/receipt') return await receiptEndpoint(req, res, { origin });
     if ((m = /^\/r\/([A-Za-z0-9_-]{6,40})$/.exec(path)) && req.method === 'GET') return await uploadPage(req, res, { origin, draftId: m[1] });
     if ((m = /^\/r\/([A-Za-z0-9_-]{6,40})\/evidence$/.exec(path))) return await evidenceEndpoint(req, res, { origin, draftId: m[1] });
     return sendJson(res, 404, { error: 'not_found' });

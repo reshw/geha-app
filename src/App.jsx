@@ -20,6 +20,7 @@ import TourOverlay from './components/tour/TourOverlay';
 // 정산 페이지들
 import SettlementPage from './pages/SettlementPage';
 import SettlementSubmitPage from './pages/SettlementSubmitPage';
+import ReceiptScanPage from './pages/ReceiptScanPage';
 import SettlementSchedulePage from './pages/SettlementSchedulePage';
 import TestDataPage from './pages/TestDataPage';
 
@@ -71,6 +72,7 @@ function App() {
           <Route path="/join" element={<JoinSpacePage />} />
           <Route path="/join/:code" element={<JoinSpacePage />} />
           <Route path="/expenses/request" element={<ExpenseRequestPage />} />
+          <Route path="/settlement/new" element={<ReceiptScanPage />} />
           <Route path="/settlement/submit" element={<SettlementSubmitPage />} />
           <Route path="/settlement/schedule" element={<SettlementSchedulePage />} />
           <Route path="/test-data" element={<TestDataPage />} />

@@ -9,6 +9,7 @@
     { "source": "/mcp/:user", "destination": "/api/mcp?__p=/mcp/:user" },
     { "source": "/r/:draft", "destination": "/api/mcp?__p=/r/:draft" },
     { "source": "/r/:draft/evidence", "destination": "/api/mcp?__p=/r/:draft/evidence" },
+    { "source": "/api/receipt", "destination": "/api/mcp?__p=/receipt" },
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"

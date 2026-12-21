@@ -22,11 +22,12 @@ Claude·ChatGPT 같은 AI 앱에 영수증 사진을 올리고 "정산 올려줘
 
 | 변수 | 필수 | 설명 |
 |---|---|---|
-| `OPENAI_API_KEY` | ✅ 확인 | 사진 판독에 사용. **로컬 `.env` 의 키는 만료됨** — Vercel 쪽 키가 유효한지 확인 |
+| `ANTHROPIC_API_KEY` | ✅ 필수 | 사진 판독(Claude Haiku)에 사용. MCP 사진 대조와 앱 영수증 접수(`/api/receipt`)가 같이 쓴다. Console 에서 만든 키를 Vercel 환경변수에 직접 넣는다 (채팅·커밋에 붙여넣지 말 것) |
 | `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | 기존 | 자동 마감 함수와 같은 값 |
 | `VITE_CLOUDINARY_CLOUD_NAME` / `VITE_CLOUDINARY_UPLOAD_PRESET` | 기존 | 업로드 페이지가 앱과 같은 unsigned preset 사용 |
 | `APP_BASE_URL` 또는 `MCP_PUBLIC_ORIGIN` | 선택 | 예: `https://base.scnd.kr`. 없으면 요청 Host 사용 |
-| `MCP_VERIFY_MODEL` | 선택 | 판독 모델. 기본 `gpt-4o-mini` |
+| `RECEIPT_SCAN_MODEL` | 선택 | 판독 모델. 기본 `claude-haiku-5-5` |
+| `RECEIPT_SCAN_DAILY_SPACE` / `RECEIPT_SCAN_DAILY_USER` | 선택 | 하루 사진 판독 한도(스페이스·사용자별). 기본 60 / 30 |
 
 ## 사용자 안내 (연결)
 
