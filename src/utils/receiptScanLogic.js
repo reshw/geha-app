@@ -15,20 +15,26 @@ export const parseAmount = (s) => {
 
 export const formatWon = (n) => `${Number(n).toLocaleString('ko-KR')}원`;
 
-export const blankLine = (splitAmong = []) => ({
-  id: newLineId(), name: '', amount: '', quantity: null, unitPrice: null, highlighted: false, origin: 'manual', splitAmong: [...splitAmong], excluded: false,
+// count: 이 품목을 나눠 낼 인원수(1단계), splitAmong: 실제 고른 사람(2단계)
+export const blankLine = (count = 2, splitAmong = []) => ({
+  id: newLineId(), name: '', amount: '', quantity: null, unitPrice: null, highlighted: false, origin: 'manual', count: count ? String(count) : '', splitAmong: [...splitAmong], excluded: false,
 });
 
+// 예전 임시저장(인원수 칸이 없던 때)을 새 모양으로
+export const normalizeLine = (l, defaultCount = 2) => ({ ...l, count: l.count != null && l.count !== '' ? String(l.count) : String(l.splitAmong?.length || defaultCount), splitAmong: l.splitAmong || [] });
+
+export const parseCount = (s) => { const t = String(s ?? '').trim(); return /^\d+$/.test(t) ? Number(t) : NaN; };
+
 /** 사진 판독 결과 → 줄 목록. 줄이 없는 전표는 합계 한 줄, 아무것도 없으면 빈 배열. */
-export function linesFromScan(scan, defaultSplit = []) {
+export function linesFromScan(scan, defaultCount = 2) {
   if (scan?.lineItems?.length) {
     return scan.lineItems.map((l) => ({
       id: newLineId(), name: l.name, amount: String(l.amount), quantity: l.quantity ?? null, unitPrice: l.unitPrice ?? null,
-      highlighted: !!l.highlighted, origin: 'scan', splitAmong: [...defaultSplit], excluded: false,
+      highlighted: !!l.highlighted, origin: 'scan', count: String(defaultCount), splitAmong: [], excluded: false,
     }));
   }
   if (scan?.total != null) {
-    return [{ ...blankLine(defaultSplit), name: scan.store || '결제', amount: String(scan.total), origin: 'scan' }];
+    return [{ ...blankLine(defaultCount), name: scan.store || '결제', amount: String(scan.total), origin: 'scan' }];
   }
   return [];
 }
@@ -46,15 +52,17 @@ export function checkItems(lines, receiptTotal) {
   const bad = lines.findIndex((l) => !l.name.trim() || !Number.isInteger(parseAmount(l.amount)) || parseAmount(l.amount) === 0);
   if (bad !== -1) return { ok: false, reason: `${bad + 1}번째 줄의 이름과 금액(0이 아닌 숫자)을 확인해주세요.`, remaining, sum };
   if (remaining !== 0) return { ok: false, reason: remaining > 0 ? `${formatWon(remaining)}이 모자랍니다.` : `${formatWon(-remaining)}이 넘칩니다.`, remaining, sum };
+  const noCount = lines.findIndex((l) => !l.excluded && !(parseCount(l.count) >= 1));
+  if (noCount !== -1) return { ok: false, reason: `"${lines[noCount].name}" 품목의 인원수를 넣어주세요. (정산에서 뺄 품목은 '정산 제외')`, remaining: 0, sum };
   return { ok: true, reason: '', remaining: 0, sum };
 }
 
-/** 2단계 검사: 정산에 넣는 줄마다 분담자가 있는가 */
+/** 2단계 검사: 정산에 넣는 품목마다 1단계에서 정한 인원수만큼 골랐는가 */
 export function checkPeople(lines) {
   const included = lines.filter((l) => !l.excluded);
   if (!included.length) return { ok: false, reason: '정산할 줄이 없습니다. 모든 줄이 정산 제외입니다.' };
-  const bad = lines.findIndex((l) => !l.excluded && !l.splitAmong.length);
-  if (bad !== -1) return { ok: false, reason: `"${lines[bad].name}" 줄의 인원을 선택해주세요.` };
+  const bad = lines.findIndex((l) => !l.excluded && l.splitAmong.length !== parseCount(l.count));
+  if (bad !== -1) { const b = lines[bad]; return { ok: false, reason: `"${b.name}" 품목: ${parseCount(b.count)}명 중 ${b.splitAmong.length}명 골랐어요.`, badId: b.id }; }
   return { ok: true, reason: '' };
 }
 

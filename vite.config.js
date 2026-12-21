@@ -11,6 +11,11 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0', // 모든 네트워크 인터페이스에서 접속 가능
       port: 5173,
+      // 로컬에는 서버 함수(/api)와 서버용 DB 키가 없으므로, 영수증 접수 API 만 배포 서버로 넘긴다.
+      // (실제 데이터에 접수된다. 알림톡·메일 등 다른 /api 는 로컬에서 보내지 않도록 일부러 제외)
+      proxy: {
+        '/api/receipt': { target: process.env.RECEIPT_API_PROXY || 'https://base.scnd.kr', changeOrigin: true, secure: true },
+      },
     },
     css: {
       postcss: './postcss.config.js',
