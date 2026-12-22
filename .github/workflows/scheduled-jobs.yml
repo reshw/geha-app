@@ -7,7 +7,7 @@ name: Scheduled jobs
 on:
   schedule:
     # 정각(:00)은 GitHub 부하가 몰려 실행이 자주 누락되므로 일부러 어긋난 분을 쓴다.
-    - cron: '17 * * * *'  # 매시간: 정산 자동 마감 (함수가 놓친 마감 시각까지 따라잡으므로 지연·누락돼도 괜찮음)
+    - cron: '17 * * * *'  # 매시간: 정산 자동 마감 + cardio 에 못 보낸 게스트 알림 재시도 (함수가 놓친 마감 시각까지 따라잡으므로 지연·누락돼도 괜찮음)
     - cron: '7 1 * * *'   # 매일 UTC 01:07 (KST 10:07): 운영비 승인 독려 메일
   workflow_dispatch:
     inputs:
@@ -17,6 +17,7 @@ on:
         options:
           - settlement-auto-close
           - send-pending-expense-reminder
+          - guest-events-retry
         default: settlement-auto-close
 
 concurrency:
@@ -42,14 +43,19 @@ jobs:
           fi
 
           case "${SCHEDULE:-}" in
-            "17 * * * *") job=settlement-auto-close ;;
-            "7 1 * * *")  job=send-pending-expense-reminder ;;
-            *)           job="${JOB_INPUT:-settlement-auto-close}" ;;
+            "17 * * * *") jobs="settlement-auto-close guest-events-retry" ;;
+            "7 1 * * *")  jobs=send-pending-expense-reminder ;;
+            *)           jobs="${JOB_INPUT:-settlement-auto-close}" ;;
           esac
 
-          echo "Calling /api/${job}"
-          curl --silent --show-error --fail-with-body \
-            --retry 2 --retry-delay 10 --max-time 90 \
-            -H "Authorization: Bearer ${CRON_SECRET}" \
-            "${APP_URL%/}/api/${job}"
-          echo
+          # 하나가 실패해도 나머지는 부르고, 마지막에 실패로 끝낸다
+          failed=0
+          for job in $jobs; do
+            echo "Calling /api/${job}"
+            curl --silent --show-error --fail-with-body \
+              --retry 2 --retry-delay 10 --max-time 90 \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              "${APP_URL%/}/api/${job}" || failed=1
+            echo
+          done
+          exit "$failed"

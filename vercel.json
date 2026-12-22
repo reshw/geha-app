@@ -10,6 +10,12 @@
     { "source": "/r/:draft", "destination": "/api/mcp?__p=/r/:draft" },
     { "source": "/r/:draft/evidence", "destination": "/api/mcp?__p=/r/:draft/evidence" },
     { "source": "/api/receipt", "destination": "/api/mcp?__p=/receipt" },
+    { "source": "/api/partner/guests", "destination": "/api/partner/guest?__p=/api/partner/guests" },
+    { "source": "/api/partner/guests/cancel", "destination": "/api/partner/guest?__p=/api/partner/guests/cancel" },
+    { "source": "/api/partner/guest-charges", "destination": "/api/partner/guest?__p=/api/partner/guest-charges" },
+    { "source": "/api/partner/guest-charges/confirm", "destination": "/api/partner/guest?__p=/api/partner/guest-charges/confirm" },
+    { "source": "/api/guest-invite", "destination": "/api/partner/guest?__p=/api/guest-invite" },
+    { "source": "/api/guest-events-retry", "destination": "/api/partner/guest?__p=/api/guest-events-retry" },
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
@@ -30,6 +36,9 @@
     },
     "api/partner/occupancy.js": {
       "maxDuration": 30
+    },
+    "api/partner/guest.js": {
+      "maxDuration": 60
     }
   }
 }

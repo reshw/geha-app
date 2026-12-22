@@ -9,6 +9,9 @@ const LoginOverlay = () => {
           예약 현황을 확인하고 예약하려면<br />
           카카오 로그인이 필요합니다
         </p>
+        <p className="mb-4 rounded-lg bg-gray-50 px-3 py-2 text-sm text-center text-gray-700">
+          게스트로 초대받으셨나요?<br />초대한 분이 보낸 링크로 열어 주세요
+        </p>
         <div className="flex justify-center">
           <KakaoLogin />
         </div>

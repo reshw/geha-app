@@ -464,14 +464,14 @@ const WeeklyList = () => {
           }).map(r => ({
             ...r,
             isCheckIn: formatDate(r.checkIn) === dateStr,
-            hostDisplayName: profiles[r.hostId]?.displayName || r.hostId
+            hostDisplayName: profiles[r.hostId]?.displayName || r.hostDisplayName || r.hostId
           }));
           
           // 통계용 전체 예약 (게스트도 총 인원수는 봐야 함)
           const allReservations = dateReservations.map(r => ({
             ...r,
             isCheckIn: formatDate(new Date(r.checkIn)) === dateStr,
-            hostDisplayName: profiles[r.hostId]?.displayName || r.hostId
+            hostDisplayName: profiles[r.hostId]?.displayName || r.hostDisplayName || r.hostId
           }));
           
           const memberTypes = ['shareholder', 'manager', 'vice-manager'];

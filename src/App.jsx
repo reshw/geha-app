@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import MainLayout from './components/common/MainLayout';
 import HomePage from './pages/HomePage';
 import PraisePage from './pages/PraisePage';
+import GuestInvitePage from './pages/GuestInvitePage';
+import SettlementEntry from './pages/SettlementEntry';
 import KakaoCallback from './components/auth/KakaoCallback';
 import ProfilePage from './pages/ProfilePage';
 import SignupDemoPage from './pages/SignupDemoPage';
@@ -55,10 +57,13 @@ function App() {
         <div className="min-h-screen bg-gray-50">
           <TourOverlay />
           <Routes>
+          {/* 게스트 초대장 (로그인 없음) */}
+          <Route path="/g" element={<GuestInvitePage />} />
+
           {/* 하단 네비게이션이 있는 메인 페이지들 */}
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
-            <Route path="/settlement" element={<SettlementPage />} />
+            <Route path="/settlement" element={<SettlementEntry><SettlementPage /></SettlementEntry>} />
             <Route path="/praise" element={<PraisePage />} />
             <Route path="/expenses" element={<ExpenseListPage />} />
             <Route path="/slopes" element={<SlopesPage />} />
