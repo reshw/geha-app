@@ -18,7 +18,8 @@ async function call(action, token, extra = {}) {
 const guestInviteService = {
   info: (token) => call('info', token),
   opened: (token) => call('opened', token),
-  paid: (token, chargeIds) => call('paid', token, { chargeIds }),
+  /** charges: 화면에 보인 [{ chargeId, amount }] */
+  paid: (token, charges) => call('paid', token, { charges }),
 };
 
 export default guestInviteService;

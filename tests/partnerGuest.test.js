@@ -199,8 +199,8 @@ test('초대장 → 보냈어요 → cardio 알림 → 확인', async () => {
   await invite('opened', token);
   assert.equal(cardio().length, 1);
 
-  assert.equal((await invite('paid', token, { chargeIds: ['cardio-w52-1'] })).ok, true);
-  await invite('paid', token, { chargeIds: ['cardio-w52-1'] });
+  assert.equal((await invite('paid', token, { charges: [{ chargeId: 'cardio-w52-1', amount: 17280 }] })).ok, true);
+  await invite('paid', token, { charges: [{ chargeId: 'cardio-w52-1', amount: 17280 }] });
   assert.equal(cardio().length, 2, '두 번 눌러도 한 번만 알린다');
   const event = cardio()[1];
   assert.equal(event.url, 'https://cardio.test/api/partner/lounge/guest-event');
@@ -221,15 +221,31 @@ test("'보냈어요'는 화면에 보인 금액만 바꾼다", async () => {
   const { reservationId } = await create();
   await charge(reservationId);
   await charge(reservationId, { chargeId: 'cardio-w53-1' });
-  await invite('paid', makeInviteToken(S, reservationId), { chargeIds: ['cardio-w52-1'] });
+  await invite('paid', makeInviteToken(S, reservationId), { charges: [{ chargeId: 'cardio-w52-1', amount: 17280 }] });
   assert.equal(db.store.get(`spaces/${S}/guestCharges/cardio-w53-1`).status, 'pending');
+});
+
+test('보는 사이 금액이 고쳐졌으면 아무것도 바꾸지 않고 409, 새 금액으로 누르면 된다', async () => {
+  const { reservationId } = await create();
+  const token = makeInviteToken(S, reservationId);
+  await charge(reservationId);
+  await charge(reservationId, { chargeId: 'cardio-w53-1' });
+  await charge(reservationId, { amount: 25000, lines: [{ label: '장보기', amount: 25000 }], amend: true });
+  const seen = (amount) => ({ charges: [{ chargeId: 'cardio-w52-1', amount }, { chargeId: 'cardio-w53-1', amount: 17280 }] });
+  const r = await invite('paid', token, seen(17280));
+  assert.deepEqual([r.status, r.code], [409, 'amount_changed']);
+  for (const id of ['cardio-w52-1', 'cardio-w53-1']) assert.equal(db.store.get(`spaces/${S}/guestCharges/${id}`).status, 'pending');
+  assert.equal(cardio().length, 0);
+  assert.equal((await invite('paid', token, seen(25000))).ok, true);
+  assert.equal(cardio()[0].body.amount, 42280);
+  assert.equal((await invite('paid', token, {})).status, 400);
 });
 
 test('cardio 가 응답하지 않으면 게스트에게는 성공, 정기 작업이 최대 6번 시도', async () => {
   const { reservationId } = await create();
   await charge(reservationId);
   respondCardio = () => json(503, {});
-  assert.equal((await invite('paid', makeInviteToken(S, reservationId), { chargeIds: ['cardio-w52-1'] })).ok, true);
+  assert.equal((await invite('paid', makeInviteToken(S, reservationId), { charges: [{ chargeId: 'cardio-w52-1', amount: 17280 }] })).ok, true);
   const [path, event] = [...db.store].find(([k]) => k.startsWith('partnerEvents/'));
   assert.deepEqual([event.status, event.attempts], ['pending', 1]);
   const retry = () => api('GET', '/api/guest-events-retry', { auth: 'Bearer test-cron' });
@@ -246,7 +262,7 @@ test('취소: 집계를 되돌리고, 안 보낸 금액은 취소, 보낸 금액
   const token = makeInviteToken(S, reservationId);
   await charge(reservationId);
   await charge(reservationId, { chargeId: 'cardio-w53-1' });
-  await invite('paid', token, { chargeIds: ['cardio-w52-1'] });
+  await invite('paid', token, { charges: [{ chargeId: 'cardio-w52-1', amount: 17280 }] });
   const cancel = () => api('POST', '/api/partner/guests/cancel', { body: { spaceId: S, reservationId } });
   for (let i = 0; i < 2; i += 1) assert.deepEqual((await cancel()).paidChargeIds, ['cardio-w52-1']);
   assert.equal(db.store.get(`spaces/${S}/dailyStats/${day(5)}`).guestCount, 0);

@@ -55,9 +55,17 @@ const Account = ({ account }) => {
   );
 };
 
+const ConfirmedLines = ({ charges }) => charges.length > 0 && (
+  <ul className="mt-3 pt-3 border-t border-gray-100 space-y-1 text-sm text-gray-500">
+    {charges.map((c) => (
+      <li key={c.chargeId}>{c.lines.map((l) => l.label).join(' · ')} {won(c.amount)}원 · {c.status === 'confirmed' ? '확인됐어요' : '보냈다고 알렸어요'}</li>
+    ))}
+  </ul>
+);
+
 const Money = ({ charges, account, hostName, onPaid }) => {
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [notice, setNotice] = useState('');
   const due = charges.filter((c) => c.status === 'pending');
   const settled = charges.filter((c) => c.status !== 'pending');
   const host = hostName ? `${hostName} 님` : '초대한 분';
@@ -65,11 +73,11 @@ const Money = ({ charges, account, hostName, onPaid }) => {
   const paid = async () => {
     if (busy) return;
     setBusy(true);
-    setFailed(false);
+    setNotice('');
     try {
-      await onPaid(due.map((c) => c.chargeId));
-    } catch {
-      setFailed(true);
+      await onPaid(due.map(({ chargeId, amount }) => ({ chargeId, amount })));
+    } catch (e) {
+      setNotice(e.code === 'amount_changed' ? '금액이 바뀌었어요. 다시 확인해 주세요' : '알리지 못했어요. 다시 눌러 주세요');
     } finally {
       setBusy(false);
     }
@@ -88,33 +96,35 @@ const Money = ({ charges, account, hostName, onPaid }) => {
             </li>
           )))}
         </ul>
-        {settled.length > 0 && (
-          <ul className="mt-3 pt-3 border-t border-gray-100 space-y-1 text-sm text-gray-500">
-            {settled.map((c) => (
-              <li key={c.chargeId}>{c.lines.map((l) => l.label).join(' · ')} {won(c.amount)}원 · {c.status === 'confirmed' ? '확인됐어요' : '보냈다고 알렸어요'}</li>
-            ))}
-          </ul>
-        )}
+        <ConfirmedLines charges={settled} />
         <button type="button" onClick={paid} disabled={busy} className="mt-5 w-full min-h-[52px] rounded-xl bg-blue-600 text-white text-base font-bold disabled:bg-gray-300 flex items-center justify-center gap-2">
           {busy && <Loader2 className="w-4 h-4 animate-spin" />}보냈어요
         </button>
-        {failed && <p role="alert" className="mt-3 text-sm text-gray-800">알리지 못했어요. 다시 눌러 주세요</p>}
+        {notice && <p role="alert" className="mt-3 text-sm text-gray-800">{notice}</p>}
       </Card>
     );
   }
 
-  const allConfirmed = settled.every((c) => c.status === 'confirmed');
+  // 확인을 기다리는 것이 있으면 그것만 크게. 이미 확인된 금액을 합치면 방금 보낸 돈과 달라 보인다.
+  const waiting = settled.filter((c) => c.status === 'guest_paid');
+  const allConfirmed = waiting.length === 0;
   return (
     <Card title="내실 금액">
-      <p className="mt-1 text-3xl font-bold text-gray-900 tabular-nums">{won(sum(settled))}원</p>
+      <p className="mt-1 text-3xl font-bold text-gray-900 tabular-nums">{won(sum(allConfirmed ? settled : waiting))}원</p>
       <p role="status" className="mt-2 text-[15px] text-gray-800">{allConfirmed ? '확인됐어요. 고맙습니다' : `${host}께 보냈다고 알렸어요`}</p>
       {!allConfirmed && account && <Account account={account} />}
+      {!allConfirmed && <ConfirmedLines charges={settled.filter((c) => c.status === 'confirmed')} />}
     </Card>
   );
 };
 
+// 한 줄에 안 들어가면 ' · ' 자리에서만 줄을 바꾼다
+const ClosedMessage = ({ what, todo }) => (
+  <Message><span className="inline-block">{what} ·</span> <span className="inline-block">{todo}</span></Message>
+);
+
 const Message = ({ children }) => (
-  <div className="min-h-screen bg-gray-50 flex items-center justify-center px-6 text-center text-gray-800">
+  <div className="min-h-screen bg-gray-50 flex items-center justify-center px-6 text-center text-gray-800 break-keep">
     <div>{children}</div>
   </div>
 );
@@ -143,16 +153,22 @@ const GuestInvitePage = () => {
 
   useEffect(() => { document.title = info?.spaceName ? `${info.spaceName} 초대장` : '초대장'; }, [info?.spaceName]);
 
-  const onPaid = async (chargeIds) => {
-    await guestInviteService.paid(token, chargeIds);
+  const onPaid = async (charges) => {
+    try {
+      await guestInviteService.paid(token, charges);
+    } catch (e) {
+      if (['amount_changed', 'canceled'].includes(e.code)) await load(); // 바뀐 내용을 바로 보여 준다
+      throw e;
+    }
+    const chargeIds = charges.map((c) => c.chargeId);
     setInfo((prev) => ({ ...prev, charges: prev.charges.map((c) => (chargeIds.includes(c.chargeId) ? { ...c, status: 'guest_paid' } : c)) }));
   };
 
   if (error) {
     const host = error.hostName ? `${error.hostName} 님께` : '초대한 분께';
-    if (error.code === 'canceled') return <Message>취소된 초대예요 · {host} 물어보세요</Message>;
-    if (error.code === 'expired') return <Message>기간이 끝났어요 · {host} 물어보세요</Message>;
-    if (error.code === 'invalid_link') return <Message>링크가 맞지 않아요 · 초대한 분께 다시 받아 주세요</Message>;
+    if (error.code === 'canceled') return <ClosedMessage what="취소된 초대예요" todo={`${host} 물어보세요`} />;
+    if (error.code === 'expired') return <ClosedMessage what="기간이 끝났어요" todo={`${host} 물어보세요`} />;
+    if (error.code === 'invalid_link') return <ClosedMessage what="링크가 맞지 않아요" todo="초대한 분께 다시 받아 주세요" />;
     return (
       <Message>
         <p>잠시 뒤 다시 열어 주세요</p>
@@ -174,7 +190,7 @@ const GuestInvitePage = () => {
         </header>
         <Card title="날짜"><p className="mt-1 text-[17px] font-semibold text-gray-900">{stayText(info)}</p></Card>
         {moneyFirst && money}
-        {info.entryGuide && <Card title="오시는 길 · 출입"><p className="mt-1 text-[15px] leading-relaxed text-gray-900 whitespace-pre-line break-words">{info.entryGuide}</p></Card>}
+        {info.entryGuide && <Card title="오시는 길 · 출입"><p className="mt-1 text-[15px] leading-relaxed text-gray-900 whitespace-pre-line break-keep [overflow-wrap:anywhere]">{info.entryGuide}</p></Card>}
         {!moneyFirst && money}
         <Card title="문의"><p className="mt-1 text-[15px] text-gray-900">{info.hostName ? `${info.hostName} 님께` : '초대한 분께'} 연락해 주세요</p></Card>
       </main>

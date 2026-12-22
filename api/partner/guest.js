@@ -60,10 +60,10 @@ async function partner(req, url, name) {
 
 async function invite(req) {
   if (req.method !== 'POST') throw new ApiError(405, 'method_not_allowed', 'POST 만 지원합니다.');
-  const { action, token, chargeIds } = jsonBody(req);
+  const { action, token, charges } = jsonBody(req);
   const run = Object.hasOwn(INVITE_ACTIONS, action) ? INVITE_ACTIONS[action] : null;
   if (!run) throw bad('알 수 없는 동작입니다.');
-  return run({ db: getDb(), token, chargeIds });
+  return run({ db: getDb(), token, charges });
 }
 
 async function retry(req) {
