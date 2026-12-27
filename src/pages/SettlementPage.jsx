@@ -796,7 +796,7 @@ const SettlementPage = () => {
                           {myReceipts.map((receipt) => {
                             const myItems = receipt.items.filter(item => item.splitAmong?.includes(user?.id));
                             const myShare = myItems.reduce((sum, item) => sum + (item.perPerson || 0), 0);
-                            const isPayer = receipt.paidBy === user?.id;
+                            const isPayer = String(receipt.paidBy) === String(user?.id);
 
                             return (
                               <div
@@ -1054,7 +1054,7 @@ const SettlementPage = () => {
                     // 내가 분담한 항목들과 총 금액 계산
                     const myItems = receipt.items.filter(item => item.splitAmong?.includes(user?.id));
                     const myShare = myItems.reduce((sum, item) => sum + (item.perPerson || 0), 0);
-                    const isPayer = receipt.paidBy === user?.id;
+                    const isPayer = String(receipt.paidBy) === String(user?.id);
 
                     return (
                       <div
@@ -1252,7 +1252,7 @@ const SettlementPage = () => {
         }}
         onEdit={handleReceiptEdit}
         onDelete={handleReceiptDelete}
-        canEdit={selectedReceipt?.submittedBy === user?.id || selectedReceipt?.paidBy === user?.id}
+        canEdit={!!selectedReceipt && !!user && [selectedReceipt.submittedBy, selectedReceipt.paidBy].map(String).includes(String(user.id))}
         members={members}
         userProfiles={userProfiles}
         currency={currency}

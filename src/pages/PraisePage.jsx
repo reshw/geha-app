@@ -99,7 +99,7 @@ export default function PraisePage() {
 
     return praises.filter(p => {
       const createdDate = p.createdAt?.toDate?.() || new Date(p.createdAt);
-      return p.userId === userId && createdDate >= weekStart;
+      return String(p.userId) === String(userId) && createdDate >= weekStart;
     }).length;
   };
 

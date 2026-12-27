@@ -197,7 +197,7 @@ export const canCancelReservation = (tierConfigOrUserType, userTypeOrUserId, use
     const resUserId = reservationUserId;
 
     // 본인 예약
-    if (userId === resUserId) {
+    if (String(userId) === String(resUserId)) {
       return canAccessFeature(tierConfig, userType, 'reservation', 'cancelOwn');
     }
 

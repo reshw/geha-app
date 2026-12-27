@@ -10,7 +10,7 @@ const CarpoolDetailModal = ({ isOpen, onClose, post, currentUserId, onUpdate }) 
 
   if (!post) return null;
 
-  const isOwner = currentUserId === post.userId;
+  const isOwner = String(currentUserId) === String(post.userId);
   const isOffer = post.type === 'offer';
 
   // 날짜/시간 포맷

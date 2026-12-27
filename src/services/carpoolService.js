@@ -199,7 +199,7 @@ class CarpoolService {
       }
 
       const postData = postSnap.data();
-      if (postData.userId !== userId) {
+      if (String(postData.userId) !== String(userId)) {
         throw new Error('권한이 없습니다.');
       }
 

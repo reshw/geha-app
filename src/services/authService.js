@@ -322,8 +322,8 @@ class AuthService {
     });
 
     return {
-      id: userIdString,  // ✅ string으로 변환된 id 반환
       ...userSnap.data(),
+      id: userIdString,  // 반드시 맨 뒤: 문서 안의 id 가 숫자로 저장된 옛 계정이 있어, 앞에 두면 숫자로 덮인다
       spaceAccess
     };
   }

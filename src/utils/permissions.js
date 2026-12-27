@@ -15,7 +15,7 @@ export const canReserveOnDate = (userType, date) => {
 
 export const canCancelReservation = (userType, userId, reservationUserId) => {
   // 본인 예약은 항상 취소 가능
-  if (userId === reservationUserId) return true;
+  if (String(userId) === String(reservationUserId)) return true;
   
   // vice-manager, manager는 모든 예약 취소 가능
   return userType === USER_TYPES.VICE_MANAGER || userType === USER_TYPES.MANAGER;
