@@ -525,7 +525,7 @@ const SettlementSubmitPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24">
+    <div className="min-h-screen bg-gray-50 pb-24 w-full max-w-[600px] mx-auto">
       {/* 헤더 */}
       <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="px-4 py-4 flex items-center gap-3">
@@ -966,7 +966,7 @@ const SettlementSubmitPage = () => {
       </div>
 
       {/* 하단 제출 버튼 */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-gray-200">
+      <div className="fixed bottom-0 left-0 right-0 max-w-[600px] mx-auto p-4 bg-white border-t border-gray-200">
         <button
           onClick={handleSubmit}
           disabled={loading || uploading || (isEditMode && !moveCheck.ok)}

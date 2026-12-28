@@ -283,7 +283,7 @@ export default function PraisePage() {
       {/* 플로팅 버튼 */}
       <button
         onClick={() => setShowModal(true)}
-        className="fixed right-4 w-14 h-14 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg flex items-center justify-center transition-all active:scale-95 z-50"
+        className="fixed right-[calc(1rem+var(--frame-gap))] w-14 h-14 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg flex items-center justify-center transition-all active:scale-95 z-50"
         style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }}
       >
         <Plus size={24} />

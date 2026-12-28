@@ -908,7 +908,7 @@ const ExpenseListPage = () => {
       {/* 플로팅 버튼 */}
       <button
         onClick={() => navigate('/expenses/request')}
-        className="fixed right-4 bottom-20 w-14 h-14 bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-full shadow-lg hover:shadow-xl transition-all flex items-center justify-center hover:scale-110"
+        className="fixed right-[calc(1rem+var(--frame-gap))] bottom-20 w-14 h-14 bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-full shadow-lg hover:shadow-xl transition-all flex items-center justify-center hover:scale-110"
         style={{ bottom: 'calc(70px + env(safe-area-inset-bottom))' }}
       >
         <Plus className="w-6 h-6" />

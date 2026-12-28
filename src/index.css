@@ -14,6 +14,8 @@
   --warn: #f59e0b;
   --radius: 14px;
   --shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  /* PC 에서도 화면을 휴대폰 폭(600px)으로 가둔다. fixed 버튼은 이 값만큼 안쪽으로 들인다 */
+  --frame-gap: max(0px, calc(50% - 300px));
 }
 
 body {

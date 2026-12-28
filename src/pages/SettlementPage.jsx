@@ -1231,7 +1231,7 @@ const SettlementPage = () => {
       {(!settlement || settlement.status !== 'settled') && (
         <button
           onClick={() => navigate('/settlement/new')}
-          className="fixed right-4 bottom-32 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg px-4 py-3 flex items-center gap-2 transition-all active:scale-95 z-[9998]"
+          className="fixed right-[calc(1rem+var(--frame-gap))] bottom-32 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg px-4 py-3 flex items-center gap-2 transition-all active:scale-95 z-[9998]"
           data-tour="submit-receipt-button"
         >
           <Plus size={20} />

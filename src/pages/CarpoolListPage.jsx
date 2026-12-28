@@ -185,7 +185,7 @@ const CarpoolListPage = () => {
           className="fixed z-40 px-5 py-4 bg-gradient-to-br from-green-600 to-green-700 rounded-full shadow-lg flex items-center gap-2 text-white hover:shadow-xl transition-all hover:scale-105 active:scale-95 min-h-[48px]"
           style={{
             bottom: 'max(24px, env(safe-area-inset-bottom))',
-            right: 'max(24px, env(safe-area-inset-right))'
+            right: 'calc(max(24px, env(safe-area-inset-right)) + var(--frame-gap))'
           }}
           aria-label="카풀 등록"
         >

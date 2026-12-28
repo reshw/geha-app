@@ -65,7 +65,7 @@ export default function BottomNav() {
   if (loading) {
     return (
       <nav
-        className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 shadow-lg"
+        className="fixed bottom-0 left-0 right-0 max-w-[600px] mx-auto z-40 bg-white border-t border-gray-200 shadow-lg"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="max-w-[600px] mx-auto flex h-16 items-center justify-center">
@@ -77,7 +77,7 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 shadow-lg"
+      className="fixed bottom-0 left-0 right-0 max-w-[600px] mx-auto z-40 bg-white border-t border-gray-200 shadow-lg"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="max-w-[600px] mx-auto flex">

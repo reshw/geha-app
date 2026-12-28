@@ -948,7 +948,7 @@ const WeeklyList = () => {
         className="fixed z-40 flex flex-row gap-2"
         style={{
           bottom: 'calc(5rem + env(safe-area-inset-bottom))',
-          left: 'max(20px, env(safe-area-inset-left))'
+          left: 'calc(max(20px, env(safe-area-inset-left)) + var(--frame-gap))'
         }}
       >
         {/* 통계 버튼 */}
@@ -1015,7 +1015,7 @@ const WeeklyList = () => {
           className="fixed z-40 px-5 py-4 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full shadow-lg flex items-center gap-2 text-white hover:shadow-xl transition-all hover:scale-105 active:scale-95 min-h-[48px]"
           style={{
             bottom: 'calc(6.5rem + env(safe-area-inset-bottom))',
-            right: 'max(24px, env(safe-area-inset-right))'
+            right: 'calc(max(24px, env(safe-area-inset-right)) + var(--frame-gap))'
           }}
           aria-label="새 예약 추가"
         >
