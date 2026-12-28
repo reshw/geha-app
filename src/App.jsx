@@ -54,7 +54,7 @@ function App() {
   return (
     <BrowserRouter>
       <TourProvider>
-        <div className="min-h-screen bg-gray-50">
+        <div className="min-h-screen bg-gray-50 w-full max-w-[600px] mx-auto">
           <TourOverlay />
           <Routes>
           {/* 게스트 초대장 (로그인 없음) */}

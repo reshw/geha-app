@@ -196,7 +196,7 @@ const BartenderMenuPage = () => {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {filteredMenus.map((menu) => {
               const quantity = getCartQuantity(menu.id);
               return (
@@ -277,7 +277,7 @@ const BartenderMenuPage = () => {
 
       {/* 플로팅 장바구니 버튼 */}
       {cart.length > 0 && (
-        <div className="fixed bottom-6 right-6 z-40">
+        <div className="fixed bottom-6 right-[calc(1.5rem+var(--frame-gap))] z-40">
           <button
             onClick={() => setShowOrderModal(true)}
             className="relative bg-gradient-to-r from-orange-500 to-amber-500 text-white p-4 rounded-full shadow-2xl hover:from-orange-600 hover:to-amber-600 transition-all hover:scale-110"

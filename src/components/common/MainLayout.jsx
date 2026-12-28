@@ -91,7 +91,7 @@ export default function MainLayout() {
   }, [userId, currentApp, setResorts, setSelectedResort]); // userId, currentApp만 의존성에 추가
 
   return (
-    <div className="min-h-screen bg-gray-50 w-full max-w-[600px] mx-auto">
+    <div className="min-h-screen bg-gray-50">
       {/* 전역 헤더 - 스페이스 선택 */}
       <GlobalHeader />
 

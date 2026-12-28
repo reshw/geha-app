@@ -442,7 +442,7 @@ const ReceiptScanPage = () => {
   );
 
   const footer = (
-    <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-3 z-20">
+    <div className="fixed bottom-0 left-0 right-0 max-w-[600px] mx-auto bg-white border-t border-gray-200 p-3 z-20">
       <div className="max-w-xl mx-auto flex gap-2">
         <button onClick={() => (stepNo === 1 ? (window.confirm('접수를 취소하고 처음으로 돌아갈까요?') && (resetForm(), setStage('entry'), loadEntry())) : goStep(stepNo - 1))} className="px-4 py-3 rounded-xl border border-gray-300 text-gray-700 font-medium flex items-center gap-1">
           <ChevronLeft className="w-5 h-5" />{stepNo === 1 ? '처음' : '이전'}

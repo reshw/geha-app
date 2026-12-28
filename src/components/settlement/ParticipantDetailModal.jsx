@@ -71,7 +71,7 @@ const ParticipantDetailModal = ({
       {/* 모달 */}
       <div className="fixed inset-0 z-[101] flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div
-          className="bg-white w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto"
+          className="bg-white w-full sm:max-w-[600px] rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* 헤더 */}

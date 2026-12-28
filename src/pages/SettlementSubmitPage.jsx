@@ -525,7 +525,7 @@ const SettlementSubmitPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24 w-full max-w-[600px] mx-auto">
+    <div className="min-h-screen bg-gray-50 pb-24">
       {/* 헤더 */}
       <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="px-4 py-4 flex items-center gap-3">

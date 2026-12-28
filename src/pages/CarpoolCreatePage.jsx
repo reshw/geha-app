@@ -746,7 +746,7 @@ const CarpoolCreatePage = () => {
       </div>
 
       {/* 하단 고정 버튼 */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-2xl p-4 z-20">
+      <div className="fixed bottom-0 left-0 right-0 max-w-[600px] mx-auto bg-white border-t border-gray-200 shadow-2xl p-4 z-20">
         <div className="max-w-3xl mx-auto flex gap-3">
           <button
             onClick={() => navigate(-1)}
